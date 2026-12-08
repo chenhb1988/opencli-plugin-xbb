@@ -1,5 +1,7 @@
 // 生产单 / 生产入库单 / 生产领料单命令共用：查询参数组装、错误拆分与输出行映射
 
+import { buildConditions } from './xbb-conditions.js';
+
 function parseOptionalInteger(value, code, msg) {
   if (String(value ?? '') === '') {
     return null;
@@ -13,30 +15,7 @@ function parseOptionalInteger(value, code, msg) {
   return parsed;
 }
 
-function buildConditions(kwargs) {
-  if (typeof kwargs.conditions === 'string' && kwargs.conditions.trim()) {
-    let parsed;
-    try {
-      parsed = JSON.parse(kwargs.conditions);
-    } catch {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
 
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-
-  return [{
-    attr: String(kwargs.attr),
-    value: [String(kwargs.value)],
-    symbol: String(kwargs.symbol || 'equal'),
-  }];
-}
 
 export function buildListPayload(kwargs, corpid) {
   const payload = { corpid };

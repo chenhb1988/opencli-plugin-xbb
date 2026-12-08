@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
 
 const FORM_LIST_API_PATH = '/pro/v2/api/form/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
 
 function buildPayload(kwargs, corpid) {
@@ -26,7 +26,7 @@ function buildPayload(kwargs, corpid) {
 
 function getValidationError(payload, token) {
   if (!payload.corpid) {
-    return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
   if (!payload.saasMark) {
     return { code: 'NO_SAASMARK', msg: '缺少 --saasMark（1系统表单，2自定义表单）' };

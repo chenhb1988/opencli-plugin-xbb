@@ -1,29 +1,9 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 
 const OPPORTUNITY_LIST_API_PATH = '/pro/v2/api/opportunity/list';
 const pagination = createPagination();
-
-function buildConditions(kwargs) {
-  const conditions = kwargs.conditions;
-  if (typeof conditions === 'string' && conditions.trim()) {
-    const parsed = JSON.parse(conditions);
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
-
-  const result = [];
-  if (kwargs.attr && kwargs.value) {
-    result.push({
-      attr: String(kwargs.attr),
-      value: [String(kwargs.value)],
-      symbol: String(kwargs.symbol || 'equal'),
-    });
-  }
-  return result;
-}
 
 function buildPayload(kwargs, corpid) {
   const payload = {
@@ -95,14 +75,24 @@ cli({
     }
 
     if (!payload.corpid) {
-      return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!payload.formId) {
       return makeErrorRow('NO_FORMID', '缺少 --formId');
     }
     if (!token) {
-      return makeErrorRow('NO_TOKEN', '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_TOKEN', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
+
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '301',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeErrorRow(attrError.code, attrError.msg);
 
     const gateway = await requestGateway({
       baseUrl,

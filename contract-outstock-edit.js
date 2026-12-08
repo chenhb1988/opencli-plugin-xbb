@@ -27,7 +27,7 @@ function parseDataList(raw) {
 cli({
   site: 'xbb',
   name: 'contract-outstock-edit',
-  group: 'contract',
+  group: 'contract-outstock',
   description: '编辑销售出库单接口（businessType: 1504）',
   strategy: Strategy.PUBLIC,
   access: 'write',
@@ -50,8 +50,8 @@ cli({
     if (parsedDataList) payload.dataList = parsedDataList;
 
     if (!payload.dataId) return makeErrorRow('NO_DATAID', '缺少 --dataId');
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
-    if (!token) return makeErrorRow('NO_TOKEN', '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
+    if (!token) return makeErrorRow('NO_TOKEN', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (parsedDataList === null) return makeErrorRow('NO_DATALIST', '缺少 --dataList');
     if (parsedDataList === undefined) return makeErrorRow('INVALID_DATALIST', '--dataList 必须是 JSON 对象字符串');
 

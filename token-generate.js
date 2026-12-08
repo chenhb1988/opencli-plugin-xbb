@@ -9,7 +9,7 @@ import { CLIENT_SOURCE_HEADER } from './xbb-http.js';
 const CONFIG_FILE = path.join(os.homedir(), '.xbbcli', 'config.env');
 const API_URL = 'https://proapi.xbongbong.com/pro/v2/api/user/generateToken';
 const DEFAULT_BASE_URL = 'https://proapi.xbongbong.com';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function readConfig() {
   return readActiveConfig();
@@ -81,7 +81,7 @@ cli({
     }
     const payload = { corpid, resetToken, checkUserId };
     const requestBody = JSON.stringify(payload);
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>', baseUrl, payload.corpid);
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set', baseUrl, payload.corpid);
     if (!payload.checkUserId) return makeErrorRow('NO_CHECKUSERID', '缺少 --checkUserId；未填则使用配置中的userId', baseUrl, payload.corpid);
     if (!token) return makeErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE, baseUrl, payload.corpid);
     const sign = crypto.createHash('sha256').update(requestBody + token).digest('hex');

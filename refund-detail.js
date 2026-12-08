@@ -29,9 +29,9 @@ cli({
     if (kwargs.userId) payload.userId = String(kwargs.userId);
     if (String(kwargs.queryFlag ?? '') !== '') payload.queryFlag = Number(kwargs.queryFlag);
 
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!payload.dataId) return makeErrorRow('NO_DATAID', '缺少 --dataId');
-    if (!token) return makeErrorRow('NO_TOKEN', '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!token) return makeErrorRow('NO_TOKEN', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
 
     const gateway = await requestGateway({
       baseUrl,

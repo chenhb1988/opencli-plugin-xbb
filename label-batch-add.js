@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { DEMO_ARG, resolveDemoFormat, runAddDemo } from './xbb-form-example.js';
 
 const API_PATH = '/pro/v2/api/label/batch/add';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 opencli xbb token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function parseJsonArray(raw) {
   const text = String(raw || '').trim();
@@ -67,7 +67,7 @@ cli({
     const parsedLabelIds = parseJsonArray(kwargs.labelIds);
     if (Array.isArray(parsedLabelIds)) payload.labelIds = parsedLabelIds;
     if (runtimeUserId) payload.userId = runtimeUserId;
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 opencli xbb token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!payload.formId) return makeErrorRow('NO_FORMID', '缺少 --formId');
     if (parsedDataIdList === null) return makeErrorRow('NO_DATAIDLIST', '缺少 --dataIdList');
     if (parsedDataIdList === undefined) return makeErrorRow('INVALID_DATAIDLIST', '--dataIdList 必须是 JSON 数组字符串');

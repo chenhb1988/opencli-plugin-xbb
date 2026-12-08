@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { DETAIL_COLUMNS, buildDetailPayload, makeDetailErrorRow, makeDetailRow, splitCodedError } from './xbb-production.js';
 
 const PRODUCTION_MATERIEL_OUTSTOCK_DETAIL_API_PATH = '/pro/v2/api/productionMaterielOutstock/detail';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 cli({
   site: 'xbb',
@@ -33,7 +33,7 @@ cli({
     }
 
     if (!payload.corpid) {
-      return makeDetailErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeDetailErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!token) {
       return makeDetailErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);

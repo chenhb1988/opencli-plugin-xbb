@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const API_PATH = '/pro/v2/api/workReportDaily/getWorkPlan';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function makeErrorRow(code, msg) {
   return [{ rank: '', num_1: '', text_1: '', text_2: '', code, msg }];
@@ -28,7 +28,7 @@ cli({
     const debug = Boolean(kwargs.debug);
     const { corpid, token, baseUrl, userId } = getRuntimeConfig();
     const payload = { corpid, reportUserId: String(kwargs.reportUserId || ''), type: Number(kwargs.type || 0), reportDate: Number(kwargs.reportDate || 0) };
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!payload.reportUserId) return makeErrorRow('NO_REPORTUSERID', '缺少 --reportUserId');
     if (!payload.type) return makeErrorRow('NO_TYPE', '缺少 --type');
     if (!payload.reportDate) return makeErrorRow('NO_REPORTDATE', '缺少 --reportDate');

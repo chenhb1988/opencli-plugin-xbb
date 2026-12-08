@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { MUTATION_COLUMNS, makeMutationErrorRow, makeMutationRow, parseDataList } from './xbb-work-time-record.js';
 
 const WORK_TIME_RECORD_EDIT_API_PATH = '/pro/v2/api/workTimeRecord/edit';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 cli({
   site: 'xbb',
@@ -36,7 +36,7 @@ cli({
     }
 
     if (!payload.corpid) {
-      return makeMutationErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeMutationErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!payload.dataId) {
       return makeMutationErrorRow('NO_DATAID', '缺少 --dataId');

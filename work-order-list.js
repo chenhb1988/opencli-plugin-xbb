@@ -1,8 +1,9 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 
 const WORK_ORDER_LIST_API_PATH = '/pro/v2/api/workOrderV2/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
 
 function parseOptionalInteger(value, code, msg) {
@@ -16,27 +17,6 @@ function parseOptionalInteger(value, code, msg) {
   }
 
   return parsed;
-}
-
-function buildConditions(kwargs) {
-  const conditions = kwargs.conditions;
-  if (typeof conditions === 'string' && conditions.trim()) {
-    const parsed = JSON.parse(conditions);
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
-
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-
-  return [{
-    attr: String(kwargs.attr),
-    value: [String(kwargs.value)],
-    symbol: String(kwargs.symbol || 'equal'),
-  }];
 }
 
 function buildPayload(kwargs, corpid) {
@@ -75,7 +55,7 @@ function buildPayload(kwargs, corpid) {
 
 function getValidationError(payload, token) {
   if (!payload.corpid) {
-    return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
   if (!payload.formId) {
     return { code: 'NO_FORMID', msg: '缺少 --formId' };
@@ -168,11 +148,20 @@ cli({
       return makeErrorRow(code, detail);
     }
 
-
     const validationError = getValidationError(payload, token);
     if (validationError) {
       return makeErrorRow(validationError.code, validationError.msg);
     }
+
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '20300',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeErrorRow(attrError.code, attrError.msg);
 
     const gateway = await requestGateway({
       baseUrl,

@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { DEMO_ARG, resolveDemoFormat, runAddDemo } from './xbb-form-example.js';
 
 const API_PATH = '/pro/v2/api/workTask/add';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function parseJsonLikeObject(text) {
   let index = 0;
@@ -160,7 +160,7 @@ function buildPayload(kwargs, parsedDataList, corpid, defaultUserId) {
 }
 
 function getValidationError(payload, token, parsedDataList) {
-  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   if (!token) return { code: 'NO_TOKEN', msg: MISSING_TOKEN_MESSAGE };
   if (parsedDataList === null) return { code: 'NO_DATALIST', msg: '缺少 --dataList' };
   if (parsedDataList === undefined) return { code: 'INVALID_DATALIST', msg: '--dataList 解析失败；需传 JSON 对象字符串。PowerShell 示例：opencli.cmd --% xbb work-task-add --dataList "{\\"text_1\\":\\"name1\\"}"' };

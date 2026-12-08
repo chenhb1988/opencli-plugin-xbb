@@ -1,35 +1,11 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 import { LIST_COLUMNS, makeListErrorRow, makeListRows } from './xbb-other-income.js';
 
 const OTHER_INCOME_LIST_API_PATH = '/pro/v2/api/otherIncome/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
-
-function buildConditions(kwargs) {
-  if (String(kwargs.conditions ?? '').trim()) {
-    let parsed;
-    try {
-      parsed = JSON.parse(String(kwargs.conditions));
-    } catch {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
-
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-
-  return [{
-    attr: String(kwargs.attr),
-    value: [String(kwargs.value)],
-    symbol: String(kwargs.symbol || 'equal'),
-  }];
-}
 
 function buildPayload(kwargs, corpid) {
   const payload = { corpid };
@@ -81,7 +57,7 @@ cli({
     }
 
     if (!payload.corpid) {
-      return makeListErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeListErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!token) {
       return makeListErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);
@@ -91,6 +67,16 @@ cli({
         return makeListErrorRow('INVALID_PAYLOAD', `--${field} 必须是数字`);
       }
     }
+
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '5710',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeListErrorRow(attrError.code, attrError.msg);
 
     const gateway = await requestGateway({
       baseUrl,

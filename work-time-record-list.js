@@ -1,26 +1,10 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 
 const WORK_TIME_RECORD_LIST_API_PATH = '/pro/v2/api/workTimeRecord/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
-
-function buildConditions(kwargs) {
-  const conditions = kwargs.conditions;
-  if (typeof conditions === 'string' && conditions.trim()) {
-    return JSON.parse(conditions);
-  }
-
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-
-  return [{
-    attr: String(kwargs.attr),
-    value: [String(kwargs.value)],
-    symbol: String(kwargs.symbol || 'equal'),
-  }];
-}
 
 function buildPayload(kwargs, corpid) {
   const payload = {
@@ -49,7 +33,7 @@ function buildPayload(kwargs, corpid) {
 
 function getValidationError(payload, token) {
   if (!payload.corpid) {
-    return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
   if (!token) {
     return { code: 'NO_TOKEN', msg: MISSING_TOKEN_MESSAGE };
@@ -122,14 +106,27 @@ cli({
     try {
       payload = buildPayload(kwargs, corpid);
     } catch (error) {
-      return makeErrorRow('INVALID_CONDITIONS', 'conditions 不是合法 JSON');
+      const message = String(error?.message || error);
+      const separatorIndex = message.indexOf(':');
+      const code = separatorIndex > 0 ? message.slice(0, separatorIndex) : 'INVALID_CONDITIONS';
+      const detail = separatorIndex > 0 ? message.slice(separatorIndex + 1) : message;
+      return makeErrorRow(code, detail);
     }
-
 
     const validationError = getValidationError(payload, token);
     if (validationError) {
       return makeErrorRow(validationError.code, validationError.msg);
     }
+
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '21100',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeErrorRow(attrError.code, attrError.msg);
 
     const gateway = await requestGateway({
       baseUrl,

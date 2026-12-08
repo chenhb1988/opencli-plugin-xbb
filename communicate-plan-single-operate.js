@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const API_PATH = '/pro/v2/api/communicatePlan/singleOperate';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function makeErrorRow(code, msg) {
   return [{ code, msg }];
@@ -11,7 +11,7 @@ function makeErrorRow(code, msg) {
 cli({
   site: 'xbb',
   name: 'communicate-plan-single-operate',
-  group: 'communicate',
+  group: 'communicate-plan',
   description: '访客计划延期接口（businessType: 601）',
   strategy: Strategy.PUBLIC,
   access: 'write',
@@ -37,7 +37,7 @@ cli({
     };
     if (kwargs.userId) payload.userId = String(kwargs.userId);
     if (String(kwargs.delayMemo ?? '') !== '') payload.delayMemo = String(kwargs.delayMemo);
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!payload.dataId) return makeErrorRow('NO_DATAID', '缺少 --dataId');
     if (!payload.delayCause) return makeErrorRow('NO_DELAYCAUSE', '缺少 --delayCause');
     if (!payload.delayTime) return makeErrorRow('NO_DELAYTIME', '缺少 --delayTime');

@@ -61,7 +61,15 @@ export async function requestGateway({ baseUrl, apiPath, payload, token, userId,
   }
   const responseBody = JSON.stringify(data);
   if (debug) process.stderr.write(`[debug] ResponseBody: ${responseBody}\n`);
+  normalizeSignatureError(data);
   return { ok: true, data, responseBody };
+}
+
+// 网关的“签名验证失败”实际是 token 无效/不匹配，转成可操作的提示
+function normalizeSignatureError(data) {
+  if (data && typeof data.msg === 'string' && /签名.*(验证|校验)失败/.test(data.msg)) {
+    data.msg = 'token签名验证失败，请检查token有效性';
+  }
 }
 
 // 分页 footer 骨架：update(data) 记录 totalCount/totalPage，footerExtra 交给 cli()

@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.j
 import { formatMailParties, resolveMailUserId } from './xbb-mail.js';
 
 const MAIL_LIST_API_PATH = '/pro/v2/api/mail/data/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination({ pick: (data) => data?.result?.pageHelper });
 
 function buildPayload(kwargs, corpid, operatorUserId) {
@@ -83,7 +83,7 @@ cli({
     const payload = buildPayload(kwargs, corpid, operatorUserId);
 
     if (!payload.corpid) {
-      return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!token) {
       return makeErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);

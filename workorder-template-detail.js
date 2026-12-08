@@ -24,10 +24,10 @@ function getValidationError(payload, token) {
     return { code: 'NO_FORMID', msg: '缺少 --formId' };
   }
   if (!payload.corpid) {
-    return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
   if (!token) {
-    return { code: 'NO_TOKEN', msg: '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_TOKEN', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
 
   return null;

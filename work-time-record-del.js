@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { DEL_COLUMNS, makeDelErrorRow, makeDelRow } from './xbb-work-time-record.js';
 
 const WORK_TIME_RECORD_DEL_API_PATH = '/pro/v2/api/workTimeRecord/del';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 cli({
   site: 'xbb',
@@ -30,7 +30,7 @@ cli({
     if (kwargs.userId) payload.userId = String(kwargs.userId);
 
     if (!payload.corpid) {
-      return makeDelErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeDelErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!payload.dataId) {
       return makeDelErrorRow('NO_DATAID', '缺少 --dataId');

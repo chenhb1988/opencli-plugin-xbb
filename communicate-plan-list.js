@@ -1,8 +1,9 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 
 const API_PATH = '/pro/v2/api/communicatePlan/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
 
 function normalizeConditionValue(value) {
@@ -16,20 +17,6 @@ function normalizeConditionValue(value) {
   return stringValue;
 }
 
-function buildConditions(kwargs) {
-  if (String(kwargs.conditions ?? '').trim()) {
-    const parsed = JSON.parse(String(kwargs.conditions));
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-  return [{ attr: String(kwargs.attr), value: [normalizeConditionValue(kwargs.value)], symbol: String(kwargs.symbol || 'equal') }];
-}
-
 function makeErrorRow(code, msg) {
   return [{ rank: '', dataId: '', formId: '', name: '', customer: '', remindType: '', visitType: '', visitTime: '', addTime: '', updateTime: '', data: '', code, msg }];
 }
@@ -37,7 +24,7 @@ function makeErrorRow(code, msg) {
 cli({
   site: 'xbb',
   name: 'communicate-plan-list',
-  group: 'communicate',
+  group: 'communicate-plan',
   description: '访客计划列表接口（businessType: 601）',
   strategy: Strategy.PUBLIC,
   access: 'read',
@@ -60,7 +47,7 @@ cli({
     const debug = Boolean(kwargs.debug);
     let conditions;
     try {
-      conditions = buildConditions(kwargs);
+      conditions = buildConditions(kwargs, { normalizeValue: normalizeConditionValue });
     } catch (error) {
       const message = String(error?.message || error);
       const separatorIndex = message.indexOf(':');
@@ -75,9 +62,19 @@ cli({
     if (String(kwargs.pageSize ?? '') !== '') payload.pageSize = Number(kwargs.pageSize);
     if (payloadUserId) payload.userId = payloadUserId;
     if (conditions.length) payload.conditions = conditions;
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!token) return makeErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);
     if (!conditions.length) return makeErrorRow('NO_CONDITIONS', '缺少筛选条件，请传 --conditions 或 --attr/--value');
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '601',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeErrorRow(attrError.code, attrError.msg);
+
     const gateway = await requestGateway({
       baseUrl,
       apiPath: API_PATH,

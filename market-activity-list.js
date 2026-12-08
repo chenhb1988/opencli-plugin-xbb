@@ -1,23 +1,10 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
+import { buildConditions, validateAttrField } from './xbb-conditions.js';
 
 const API_PATH = '/pro/v2/api/marketActivity/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
-
-function buildConditions(kwargs) {
-  if (String(kwargs.conditions ?? '').trim()) {
-    const parsed = JSON.parse(String(kwargs.conditions));
-    if (!Array.isArray(parsed)) {
-      throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
-    }
-    return parsed;
-  }
-  if (!(kwargs.attr && kwargs.value)) {
-    return [];
-  }
-  return [{ attr: String(kwargs.attr), value: [String(kwargs.value)], symbol: String(kwargs.symbol || 'equal') }];
-}
 
 function makeErrorRow(code, msg) {
   return [{ rank: '', dataId: '', formId: '', addTime: '', updateTime: '', data: '', code, msg }];
@@ -67,8 +54,18 @@ cli({
     if (conditions.length) payload.conditions = conditions;
     if (String(kwargs.viewApproval ?? '') !== '') payload.viewApproval = String(kwargs.viewApproval);
 
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!token) return makeErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);
+
+    const attrError = await validateAttrField(kwargs, {
+      businessType: '8100',
+      corpid,
+      token,
+      baseUrl,
+      userId,
+      debug,
+    });
+    if (attrError) return makeErrorRow(attrError.code, attrError.msg);
 
     const gateway = await requestGateway({
       baseUrl,

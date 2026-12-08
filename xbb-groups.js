@@ -9,7 +9,13 @@ registerGroup({
 registerGroup({
   site: 'xbb',
   name: 'communicate',
-  description: 'businessType: 501（拜访计划 601）；跟进记录：列表、详情、新建、编辑、删除；拜访计划：列表、详情、新建、取消、删除、延期',
+  description: 'businessType: 501；跟进记录：列表、详情、新建、编辑、删除',
+});
+
+registerGroup({
+  site: 'xbb',
+  name: 'communicate-plan',
+  description: 'businessType: 601；拜访计划：列表、详情、新建、取消、删除、延期',
 });
 
 registerGroup({
@@ -21,7 +27,13 @@ registerGroup({
 registerGroup({
   site: 'xbb',
   name: 'contract',
-  description: 'businessType: 201（销售出库单 1504）；合同订单：列表、详情、新建、编辑、删除、移交，添加/删除负责人/协同人；销售出库单：列表、详情、新建、编辑、删除',
+  description: 'businessType: 201；合同订单：列表、详情、新建、编辑、删除、移交，添加/删除负责人/协同人',
+});
+
+registerGroup({
+  site: 'xbb',
+  name: 'contract-outstock',
+  description: 'businessType: 1504；销售出库单：列表、详情、新建、编辑、删除',
 });
 
 registerGroup({

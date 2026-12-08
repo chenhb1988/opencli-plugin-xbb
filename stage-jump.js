@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const API_PATH = '/pro/v2/api/stage/jump';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function makeErrorRow(code, msg) {
   return [{ dataId: '', resultCode: '', resultMsg: '', code, msg }];
@@ -45,7 +45,7 @@ cli({
     if (String(kwargs.reasonId ?? '') !== '') payload.reasonId = Number(kwargs.reasonId);
     if (String(kwargs.memo ?? '') !== '') payload.memo = String(kwargs.memo);
 
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!payload.formId) return makeErrorRow('NO_FORMID', '缺少 --formId');
     if (!payload.businessType) return makeErrorRow('NO_BUSINESSTYPE', '缺少 --businessType');
     if (!payload.saasMark) return makeErrorRow('NO_SAASMARK', '缺少 --saasMark');

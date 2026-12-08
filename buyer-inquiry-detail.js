@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const BUYER_INQUIRY_DETAIL_API_PATH = '/pro/v2/api/buyerInquiry/detail';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function buildPayload(kwargs, corpid) {
   const payload = { corpid, dataId: Number(kwargs.dataId || 0) };
@@ -13,7 +13,7 @@ function buildPayload(kwargs, corpid) {
 
 function getValidationError(payload, token) {
   if (!payload.corpid) {
-    return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+    return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   }
   if (!payload.dataId) {
     return { code: 'NO_DATAID', msg: '缺少 --dataId' };

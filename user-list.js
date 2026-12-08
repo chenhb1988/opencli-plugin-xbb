@@ -59,10 +59,10 @@ cli({
     const payload = buildPayload(kwargs, corpid);
 
     if (!payload.corpid) {
-      return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!token) {
-      return makeErrorRow('NO_TOKEN', '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_TOKEN', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
 
     const gateway = await requestGateway({

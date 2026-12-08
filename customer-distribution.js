@@ -52,7 +52,7 @@ cli({
 
 
     if (!payload.corpid) {
-      return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!Array.isArray(dataIdList) || !dataIdList.length) {
       return makeErrorRow('NO_DATAIDLIST', '缺少 --dataIdList 或格式不正确，需为JSON数组');
@@ -61,7 +61,7 @@ cli({
       return makeErrorRow('NO_BUSINESSUSERID', '缺少 --businessUserId');
     }
     if (!token) {
-      return makeErrorRow('NO_TOKEN', '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeErrorRow('NO_TOKEN', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
 
     const gateway = await requestGateway({

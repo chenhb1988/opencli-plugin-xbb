@@ -307,24 +307,38 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 
 `xbbcli opportunity --help` 查看全部子命令。
 
-### 合同订单与销售出库单（二级命令）
+### 合同订单（二级命令）
 
-合同订单（businessType: 201）与销售出库单（businessType: 1504）统一挂在 `contract` 分组下，用 `xbbcli contract <subcommand>` 调用（`xbbcli contract-add` 等连字符写法同样可用）：
+合同订单（businessType: 201）挂在 `contract` 分组下，用 `xbbcli contract <subcommand>` 调用（`xbbcli contract-add` 等连字符写法同样可用）：
 
 - `xbbcli contract list` / `detail` / `add` / `edit` / `del`：合同订单列表、详情、新建、编辑、删除
 - `xbbcli contract add-mainuser` / `add-couser` / `delete-mainuser` / `delete-couser` / `handover`：添加/删除负责人与协同人、移交
-- `xbbcli contract outstock list` / `outstock detail` / `outstock add` / `outstock edit` / `outstock del`：销售出库单列表、详情、新建、编辑、删除
 
 `xbbcli contract --help` 查看全部子命令。
 
-### 跟进记录与拜访计划（二级命令）
+### 销售出库单（二级命令）
 
-跟进记录（businessType: 501）与拜访计划（businessType: 601）统一挂在 `communicate` 分组下，用 `xbbcli communicate <subcommand>` 调用：
+销售出库单（businessType: 1504）独立挂在 `contract-outstock` 分组下，用 `xbbcli contract-outstock <subcommand>` 调用（`xbbcli contract outstock list` 等多词写法同样可用）：
+
+- `xbbcli contract-outstock list` / `detail` / `add` / `edit` / `del`：销售出库单列表、详情、新建、编辑、删除
+
+`xbbcli contract-outstock --help` 查看全部子命令。
+
+### 跟进记录（二级命令）
+
+跟进记录（businessType: 501）挂在 `communicate` 分组下，用 `xbbcli communicate <subcommand>` 调用：
 
 - `xbbcli communicate list` / `detail` / `add` / `edit` / `del`：跟进记录列表、详情、新建、编辑、删除
-- `xbbcli communicate plan list` / `plan detail` / `plan add` / `plan cancel` / `plan del` / `plan single operate`：拜访计划列表、详情、新建、取消、删除、延期
 
 `xbbcli communicate --help` 查看全部子命令。
+
+### 拜访计划（二级命令）
+
+拜访计划（businessType: 601）独立挂在 `communicate-plan` 分组下，用 `xbbcli communicate-plan <subcommand>` 调用（`xbbcli communicate plan list` 等多词写法同样可用）：
+
+- `xbbcli communicate-plan list` / `detail` / `add` / `cancel` / `del` / `single operate`：拜访计划列表、详情、新建、取消、删除、延期
+
+`xbbcli communicate-plan --help` 查看全部子命令。
 
 ### 市场活动（二级命令）
 
@@ -567,7 +581,8 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 - 需要查询部门 id/名称，或员工 userId/所属部门时，可以先查 `~/.xbbcli/<corpid>.department-user.json`（由 `token-set` 分页抓取并缓存全部部门与员工）
 - 当前公司名称存在 `~/.xbbcli/config.env` 的 `corpName` 字段（取部门 `id` 为 `1` 的部门名称），操作人姓名存在 `userName` 字段（按 `userId` 匹配员工列表）
 - 未传入的可选参数不会进入请求体
-- `--attr` 和 `--value` 只有同时提供时才会拼入查询条件
+- `--attr` 和 `--value` 只有同时提供时才会拼入查询条件；只提供其中一个会返回 `INVALID_CONDITION` 错误提示，不再静默忽略
+- `--attr` 的值必须是该表单的有效字段名：查询前会调 `form/get` 校验，非法时返回 `INVALID_ATTR`（可用 `xbbcli form-get --formId <ID>` 查看有效字段）；字段集合缓存在 `~/.xbbcli/<corpid>.form-fields.json`（24 小时过期），`xbbcli auth-refresh-cache` 会清空该缓存
 - 失败时返回的是带 `code` / `msg` 的结果行，不抛异常；网络不可达时返回 `NETWORK_ERROR` 行（不会抛 `fetch failed`）
 - 加 `--debug` 可以输出 `requestBody` 和 `responseBody`
 - 加 `--raw` 可以输出接口返回的原始 JSON 字符串（所有 list 命令均支持）

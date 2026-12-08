@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const API_PATH = '/pro/v2/api/workTask/edit';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function parseDataList(raw) {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
@@ -32,7 +32,7 @@ function buildPayload(kwargs, parsedDataList, corpid, defaultUserId) {
 }
 
 function getValidationError(payload, token, parsedDataList) {
-  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   if (!payload.dataId) return { code: 'NO_DATAID', msg: '缺少 --dataId' };
   if (!token) return { code: 'NO_TOKEN', msg: MISSING_TOKEN_MESSAGE };
   if (parsedDataList === null) return { code: 'NO_DATALIST', msg: '缺少 --dataList' };

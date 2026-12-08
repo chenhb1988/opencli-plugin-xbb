@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 import { DEMO_ARG, resolveDemoFormat, runAddDemo } from './xbb-form-example.js';
 
 const API_PATH = '/pro/v2/api/product/categoryAdd';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function buildPayload(kwargs, corpid, runtimeUserId) {
   const payload = {
@@ -20,7 +20,7 @@ function buildPayload(kwargs, corpid, runtimeUserId) {
 }
 
 function getValidationError(payload, token) {
-  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>' };
+  if (!payload.corpid) return { code: 'NO_CORPID', msg: '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set' };
   if (!payload.name) return { code: 'NO_NAME', msg: '缺少 --name' };
   if (!token) return { code: 'NO_TOKEN', msg: MISSING_TOKEN_MESSAGE };
   return null;

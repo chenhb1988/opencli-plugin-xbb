@@ -2,7 +2,7 @@ import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway } from './xbb-http.js';
 
 const API_PATH = '/pro/v2/api/user/del';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 function parseJsonArray(raw) {
   if (Array.isArray(raw)) return raw;
@@ -42,7 +42,7 @@ cli({
     const payload = { corpid };
     if (Array.isArray(userIds)) payload.userIds = userIds;
     if (kwargs.userId) payload.userId = String(kwargs.userId);
-    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!payload.corpid) return makeErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!Array.isArray(userIds) || !userIds.length) return makeErrorRow(userIds === undefined ? 'INVALID_USERIDS' : 'NO_USERIDS', userIds === undefined ? '--userIds 必须是 JSON 数组字符串' : '缺少 --userIds');
     if (!token) return makeErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);
     const gateway = await requestGateway({

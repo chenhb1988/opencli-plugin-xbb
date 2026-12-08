@@ -264,8 +264,8 @@ export async function requestAddExample({ baseUrl, apiPath, corpid, formId, toke
   return [example];
 }
 
-const NO_CORPID_MESSAGE = '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
-const NO_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const NO_CORPID_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
+const NO_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 // 新建类命令 --demo 的完整分支：鉴权检查 → formId 解析 → 取示例。
 // businessType 为空表示接口与表单无关（部门/员工/标签/分类/开票信息等），此时 formId 传 0，param/get 会忽略它；

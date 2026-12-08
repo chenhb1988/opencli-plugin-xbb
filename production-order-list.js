@@ -3,7 +3,7 @@ import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.j
 import { LIST_COLUMNS, buildListPayload, makeListErrorRow, makeListRows, splitCodedError } from './xbb-production.js';
 
 const PRODUCTION_ORDER_LIST_API_PATH = '/pro/v2/api/productionOrder/list';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 const pagination = createPagination();
 
 cli({
@@ -41,7 +41,7 @@ cli({
     }
 
     if (!payload.corpid) {
-      return makeListErrorRow('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+      return makeListErrorRow('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     }
     if (!token) {
       return makeListErrorRow('NO_TOKEN', MISSING_TOKEN_MESSAGE);

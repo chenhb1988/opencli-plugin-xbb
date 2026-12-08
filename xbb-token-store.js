@@ -7,6 +7,7 @@ import { getRegistry } from './xbb-registry.js';
 export const CONFIG_DIR = path.join(os.homedir(), '.xbbcli');
 export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.env');
 export const FORMLIST_FILE_SUFFIX = '.formlist.json';
+export const FORM_FIELDS_FILE_SUFFIX = '.form-fields.json';
 export const COMMAND_MAP_FILE_SUFFIX = '.command-map.md';
 export const DEPARTMENT_USER_FILE_SUFFIX = '.department-user.json';
 export const READ_ALL_PAGE_SIZE = 200;
@@ -17,6 +18,10 @@ export function resolveBaseUrl(corpid) {
     return 'https://proapi.xbongbong.com';
   }
   return 'https://appapi.xbongbong.com';
+}
+
+export function getFormFieldsFile(corpid) {
+  return path.join(CONFIG_DIR, `${corpid}${FORM_FIELDS_FILE_SUFFIX}`);
 }
 
 export function normalizeArg(value) {
@@ -216,6 +221,7 @@ export function writeCompanyProfile(corpid, profile) {
 
 // token-set / auth-login / auth-refresh-cache 共用：刷新三份本地缓存并回填 corpName、userName
 // 失败时抛出的 error 上带 step（formlist/command-map/department-user/profile）与已完成部分的 cache，便于命令回显进度
+// 表单字段缓存（form-fields）按需懒加载，刷新时直接清空以丢弃过期字段
 export async function refreshLocalCaches(corpid, userId) {
   const target = String(corpid || '').trim();
   if (!target) {
@@ -237,6 +243,7 @@ export async function refreshLocalCaches(corpid, userId) {
   };
 
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
+  fs.rmSync(getFormFieldsFile(target), { force: true });
 
   try {
     const formlist = await writeFormlistFile(target);

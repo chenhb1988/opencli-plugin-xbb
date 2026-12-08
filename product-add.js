@@ -10,7 +10,7 @@ import {
 
 const API_PATH = '/pro/v2/api/product/add';
 const PRODUCT_BUSINESS_TYPE = '2401';
-const MISSING_TOKEN_MESSAGE = '缺少 token；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>';
+const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
 
 cli({
   site: 'xbb',
@@ -35,7 +35,7 @@ cli({
     const fail = (code, msg) => (demo ? [{ code, msg }] : [{ dataId: '', resultCode: '', resultMsg: '', code, msg }]);
     const { corpid, token, baseUrl, userId } = getRuntimeConfig();
     const runtimeUserId = String(kwargs.userId || userId || '').trim();
-    if (!corpid) return fail('NO_CORPID', '缺少本地 corpid；请先执行 xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>');
+    if (!corpid) return fail('NO_CORPID', '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set');
     if (!token) return fail('NO_TOKEN', MISSING_TOKEN_MESSAGE);
 
     if (demo) {
