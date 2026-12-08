@@ -1,6 +1,6 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
-import { buildConditions, validateAttrField } from './xbb-conditions.js';
+import { buildConditions, validateAttrField, SYMBOL_HELP } from './xbb-conditions.js';
 
 const WORK_TIME_RECORD_LIST_API_PATH = '/pro/v2/api/workTimeRecord/list';
 const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
@@ -91,7 +91,7 @@ cli({
     { name: 'conditions', type: 'str', default: '', help: '条件集合 JSON 字符串' },
     { name: 'attr', type: 'str', default: '', help: '筛选字段 attr，例如 text_1' },
     { name: 'value', type: 'str', default: '', help: '筛选值，和 --attr 配合使用' },
-    { name: 'symbol', type: 'str', default: 'equal', help: '筛选操作符，默认 equal' },
+    { name: 'symbol', type: 'str', default: 'equal', help: SYMBOL_HELP },
     { name: 'page', type: 'int', default: 1, help: '页码' },
     { name: 'pageSize', type: 'int', default: 20, help: '每页数量（最大100）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体和返回体调试信息' },

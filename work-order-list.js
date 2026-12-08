@@ -1,6 +1,6 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
-import { buildConditions, validateAttrField } from './xbb-conditions.js';
+import { buildConditions, validateAttrField, SYMBOL_HELP } from './xbb-conditions.js';
 
 const WORK_ORDER_LIST_API_PATH = '/pro/v2/api/workOrderV2/list';
 const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
@@ -126,7 +126,7 @@ cli({
     { name: 'conditions', type: 'str', default: '', help: '条件集合 JSON 字符串数组，例如 [{"attr": "ownerId", "value": ["02415643151585"], "symbol": "equal"}]' },
     { name: 'attr', type: 'str', default: '', help: '筛选字段 attr，例如 serialNo工单编号，text_1工单名称，text_2关联客户id' },
     { name: 'value', type: 'str', default: '', help: '筛选值，和 --attr 配合使用' },
-    { name: 'symbol', type: 'str', default: 'equal', help: '筛选操作符，默认 equal' },
+    { name: 'symbol', type: 'str', default: 'equal', help: SYMBOL_HELP },
     { name: 'page', type: 'str', default: '', help: '页码（可选）' },
     { name: 'pageSize', type: 'str', default: '', help: '每页数量（可选，最大 100）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体和返回体调试信息' },

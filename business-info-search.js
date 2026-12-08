@@ -50,6 +50,7 @@ function makeSuccessRows(items) {
 cli({
   site: 'xbb',
   name: 'business-info-search',
+  group: 'business-info',
   description: '按关键词搜索企业，返回企业准确全称与 pid（需购买工商查询服务方可调用）',
   strategy: Strategy.PUBLIC,
   access: 'read',

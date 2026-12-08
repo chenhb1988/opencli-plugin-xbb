@@ -1,6 +1,6 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
-import { buildConditions, validateAttrField } from './xbb-conditions.js';
+import { buildConditions, validateAttrField, SYMBOL_HELP } from './xbb-conditions.js';
 
 const COMMUNICATE_LIST_API_PATH = '/pro/v2/api/communicate/list';
 const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
@@ -94,7 +94,7 @@ cli({
     { name: 'conditions', type: 'str', default: '', help: '条件集合 JSON 字符串，例如 拜访时间筛选 [{"attr":"date_1","value":[1789920000, 1790006399],"symbol":"range"}]' },
     { name: 'attr', type: 'str', default: '', help: '筛选字段 attr，例如 text_1' },
     { name: 'value', type: 'str', default: '', help: '筛选值，和 --attr 配合使用' },
-    { name: 'symbol', type: 'str', default: 'equal', help: '筛选操作符，默认 equal' },
+    { name: 'symbol', type: 'str', default: 'equal', help: SYMBOL_HELP },
     { name: 'page', type: 'str', default: '', help: '页码（可选）' },
     { name: 'pageSize', type: 'str', default: '', help: '每页数量（可选）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体和返回体调试信息' },

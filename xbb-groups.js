@@ -197,3 +197,9 @@ registerGroup({
   name: 'work-time-record',
   description: 'businessType: 21100；工时记录：列表、详情、新增、编辑、删除、移交给负责人，添加/删除负责人/协同人',
 });
+
+registerGroup({
+  site: 'xbb',
+  name: 'business-info',
+  description: '无 businessType；企业数据查询：工商信息搜索/详情，以及精线索客户全景、客户购买力、关键联系人电话（按企业名称/统一社会信用代码 + type/subType 精确查询，需开通对应服务套餐）',
+});

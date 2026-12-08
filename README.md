@@ -249,10 +249,55 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 
 `xbbcli department --help` 查看全部子命令。
 
-### 企业工商信息
+### 企业数据查询（business-info 分组）
 
-- `business-info-search`：按关键词搜索企业，返回企业准确全称与 `pid`（供 `business-info-detail` 使用）
-- `business-info-detail`：按 `pid` 查询企业工商登记信息，key/value 逐字段回显；`dateOfEstablishment` / `approvalDate` / `cancellationDate` 等时间戳转为 `YYYY-MM-DD`（UTC+8），`registeredAddress` / `shareholder` 为 JSON 字符串
+企业工商信息与精线索企业数据查询命令统一挂在 `business-info` 分组下，用 `xbbcli business-info <subcommand>` 调用（`xbbcli business-info-search` 等连字符写法同样可用）：
+
+- `xbbcli business-info search`：按关键词搜索企业，返回企业准确全称与 `pid`（供 `business-info detail` 使用）
+- `xbbcli business-info detail`：按 `pid` 查询企业工商登记信息，key/value 逐字段回显；`dateOfEstablishment` / `approvalDate` / `cancellationDate` 等时间戳转为 `YYYY-MM-DD`（UTC+8），`registeredAddress` / `shareholder` 为 JSON 字符串
+- `xbbcli business-info panorama`：客户全景查询，`--type` 可传 `1`、`2`、`5`、`7`、`8`、`9`、`10`、`11`、`12`、`13`、`14`、`15`、`17`、`18`
+- `xbbcli business-info purchasing-power`：客户购买力查询（税务信息与风险信息），`--type` 可传 `3`、`4`
+- `xbbcli business-info contact-phone`：客户关键联系人电话查询，`--type 16` / `--subType 1` 为默认值可省略
+
+`search` / `detail` 需购买工商查询服务；`panorama` / `purchasing-power` / `contact-phone` 需开通精线索开放 API 套餐并有可用额度。
+
+三个命令参数一致：`--companyName` 必填（`--queryType 2` 时改传统一社会信用代码），`--type` / `--subType` 必须成对使用（`panorama` / `purchasing-power` 必填；`contact-phone` 默认 `--type 16` / `--subType 1`，可省略）；可选 `--queryType`（默认 `1` 企业名称）、`--requestId`（串联同一轮查询）、`--userId`、`--raw`。结果列固定为 `requestId` / `data` / `code` / `msg`：`data` 是精线索上游报文原文（JSON 字符串，不做字段解析，结构随 `type` / `subType` 变化），`--raw` 输出完整响应。无分页、无业务条件筛选；列表类子类型固定返回第一页 100 条，重复调用会重复计费。
+
+`type` / `subType` 对照（同一 `subType` 在不同 `type` 下含义不同，必须成对使用）：
+
+`panorama`（客户全景）：
+
+| type | 含义 | subType |
+|---|---|---|
+| 1 | 基本信息 | 1 工商信息、2 工商变更、3 分支机构、4 股东信息、5 主要人员计数、6 主要人员 / 历史主要人员、7 同法人企业、8 上市信息、9 上市信息【新三板】、10 开户信息、11 标签信息、12 主营业务查询 |
+| 2 | 行政许可 | 1 许可证计数、2 行政许可 / 历史行政许可列表、3 行政许可详情 |
+| 5 | 网站信息 | 1 网站备案计数、2 网站包含模块、3 网站 SEO 指标、4 网站技术指标、5 网站备案信息、6 网站 IP 信息 |
+| 7 | 应用信息 | 1 应用数量总计、2 APP 列表、3 APP 详情、4 小程序列表、5 小程序详情 |
+| 8 | 媒体信息 | 1 媒体数量总计、2 微信公众号、3 机构微博、4 新闻来源、5 新闻舆情 |
+| 9 | 招聘信息 | 1 招聘整体概览和总计、2 招聘信息列表、3 招聘信息详情 |
+| 10 | 知识产权 | 1 知产数量总计、2 商标状态和国际分类号、3 商标信息列表、4 商标信息详情、5 商标国际分类分布排行、6 商标状态排行、7 商标申请年份趋势、8 商标注册年份趋势、9 商标总览列表、10 商标续展宽展、11 商标变更、12 商标驳回复审、13 商标转让 / 受让、14 商标撤三、15 集成电路布图、16 专利最新法律状态和专利类型、17 专利信息列表、18 专利信息详情、19 专利类型分布、20 专利法律状态排行、21 专利申请年份趋势、22 专利发布年份趋势、23 软件著作信息、24 作品信息、25 专利总览列表、26 专利详情、27 专利申请号总览列表、28 专利年费待缴列表、29 专利著录项变更列表、30 专利驳回复审列表、31 专利转让 / 受让列表、32 专利预审列表、33 PCT 申请列表 |
+| 11 | 招投标 | 1 招投标数量总计、2 发布渠道、3 招投标信息列表、4 招投标信息详情 |
+| 12 | 资质证书 | 1 证书整体概览和总计、2 证书相关信息、3 资质信息列表、4 资质信息详情、5 人员类别、6 人员信息列表、7 人员信息详情、8 审查信息、9 建筑资质概览、10 证书基本信息列表、11 建筑资质详情、12 待续办资质列表、13 可升级资质列表、14 人才不足资质列表、15 人才不足资质详情、16 资质事项审查列表、17 动态核查信息列表 |
+| 13 | 荣誉信息 | 1 荣誉数量总计、2 当前荣誉列表、3 当前荣誉详情、4 历史荣誉列表、5 历史荣誉详情、6 荣誉列表 |
+| 14 | 海关信息 | 1 海关信息数量总计、2 海关信息列表、3 海关信息详情 |
+| 15 | 标准信息 | 1 标准信息数量总计、2 标准信息列表、3 标准信息详情 |
+| 17 | 年报 | 1 列表、2 详情 |
+| 18 | 对外投资 | 1 对外投资 |
+
+`purchasing-power`（客户购买力）：
+
+| type | 含义 | subType |
+|---|---|---|
+| 3 | 税务信息 | 1 税务数量总计、2 税务人基本信息、3 信用等级、4 违法信息、5 重大违法列表、6 重大违法详情 |
+| 4 | 风险信息 | 1 经营异常计数、2 经营异常信息、3 行政处罚信息、4 司法信息计数、5 裁判文书列表、6 裁判文书详情、7 法院公告列表、8 法院公告详情、9 开庭公告列表、10 开庭公告详情、11 立案信息列表、12 立案信息详情、13 终本案件总览、14 终本案件信息列表、15 严重违法、16 被执行人、17 失信被执行人、18 限制高消费、19 动产抵押列表、20 动产抵押详情、21 破产信息列表、22 破产信息详情、23 胜诉案件 |
+
+`contact-phone`（关键联系人电话）：
+
+| type | 含义 | subType |
+|---|---|---|
+| 16 | 联系方式 | 1 企业联系信息 |
+
+`xbbcli business-info --help` 查看全部子命令。
 
 ### 邮件（二级命令）
 
@@ -582,6 +627,7 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 - 当前公司名称存在 `~/.xbbcli/config.env` 的 `corpName` 字段（取部门 `id` 为 `1` 的部门名称），操作人姓名存在 `userName` 字段（按 `userId` 匹配员工列表）
 - 未传入的可选参数不会进入请求体
 - `--attr` 和 `--value` 只有同时提供时才会拼入查询条件；只提供其中一个会返回 `INVALID_CONDITION` 错误提示，不再静默忽略
+- `--symbol` 只接受官方筛选操作符（`equal`/`noequal`/`in`/`noin`/`like`/`nolike`/`empty`/`noempty`/`greatethan`/`greaterequal`/`lessthan`/`lessequal`/`range`/`include`/`allinclude`），非法值返回 `INVALID_SYMBOL` 且不发请求（完整字段类型对照见「列表筛选条件」）
 - `--attr` 的值必须是该表单的有效字段名：查询前会调 `form/get` 校验，非法时返回 `INVALID_ATTR`（可用 `xbbcli form-get --formId <ID>` 查看有效字段）；字段集合缓存在 `~/.xbbcli/<corpid>.form-fields.json`（24 小时过期），`xbbcli auth-refresh-cache` 会清空该缓存
 - 失败时返回的是带 `code` / `msg` 的结果行，不抛异常；网络不可达时返回 `NETWORK_ERROR` 行（不会抛 `fetch failed`）
 - 加 `--debug` 可以输出 `requestBody` 和 `responseBody`
@@ -660,11 +706,17 @@ xbbcli contact-add --demo                    # 联系人只有一个表单，直
 xbbcli department-add --demo                 # 非表单接口，返回 name/parentId 等参数示例
 ```
 
-### 企业工商信息
+### 企业数据查询（business-info 分组）
 
 ```bash
-xbbcli business-info-search --keyword 杭州逍邦网络科技有限公司
-xbbcli business-info-detail --pid 5bb73e72a9ae9a0318fd95ce
+xbbcli business-info search --keyword 杭州逍邦网络科技有限公司
+xbbcli business-info detail --pid 5bb73e72a9ae9a0318fd95ce
+
+xbbcli business-info panorama --companyName 阿里巴巴（中国）有限公司 --type 1 --subType 1
+xbbcli business-info panorama --companyName 91330100799655058B --queryType 2 --type 1 --subType 4
+xbbcli business-info purchasing-power --companyName 杭州某某科技有限公司 --type 3 --subType 3
+xbbcli business-info purchasing-power --companyName 杭州某某科技有限公司 --type 4 --subType 16
+xbbcli business-info contact-phone --companyName 杭州某某科技有限公司 --requestId 1795420800 --raw
 ```
 
 ### 邮件
@@ -825,6 +877,34 @@ xbbcli work-time-record handover --dataIdList '[10001]' --businessUserId 0241564
   - `18` 指派
   - `19` 自由节点完成
   - `20` 编辑回执单
+
+### 列表筛选条件（conditions / --symbol）
+
+列表接口的 `conditions` 每个元素由 `attr`、`symbol`、`value` 组成；`--attr` / `--value` / `--symbol` 是单条件简写。服务端对格式错误的条件会**忽略筛选并返回全量数据**，所以 CLI 在发请求前会先校验 `symbol`，非法值返回 `INVALID_SYMBOL`（错误信息列出可选值），不会发出请求。
+
+`symbol` 全集：`equal`（等于）、`noequal`（不等于）、`in`（等于任意一个）、`noin`（不等于任意一个）、`like`（包含）、`nolike`（不包含）、`empty`（为空）、`noempty`（不为空）、`greatethan`（大于）、`greaterequal`（大于等于）、`lessthan`（小于）、`lessequal`（小于等于）、`range`（范围，`value` 传两个元素）、`include`（包含任一）、`allinclude`（包含全部）。
+
+不同字段类型可用的 `symbol`（`fieldType` 可由 `xbbcli form-get --formId <ID>` 查到）：
+
+| 字段类型（fieldType） | 可用 symbol |
+|---|---|
+| 单行文本 1 / 邮箱 60 / 流水号 10019 | equal、noequal、in、noin、like、nolike、empty、noempty |
+| 数字 2 | equal、noequal、greatethan、greaterequal、lessthan、lessequal、empty、noempty、range |
+| 下拉框 3 / 阶段推进器 10030 | equal、noequal、in、noin、empty、noempty |
+| 日期 4 / 创建时间 10014 / 修改时间 10015 | equal、noequal、greatethan、greaterequal、lessthan、lessequal、empty、noempty、range |
+| 多行文本 7 | like、nolike、empty、noempty |
+| 复选框组 9 / 下拉复选框 10001 | equal、noequal、include、allinclude、empty、noempty |
+| 星级 10 | equal、noequal、empty、noempty |
+| 地址 12 | equal、noequal、like、nolike、empty、noempty |
+| dataId 13 | equal、noequal、in、noin |
+| 是否归档 19 / 生日 37 / 产品分类 10023 / 子表单 10006 / 联系方式 20003 | equal |
+| 单选按钮 10000 / 关联数据 10008 / 关联业务单选 20001 / 成员单选 10009 / 部门单选 10011 / 所属部门 10016 / 创建人 10013 | equal、noequal、in、noin、empty、noempty |
+| 成员多选 10010 / 部门多选 10012 / 标签 800000 | equal、noequal、include、allinclude、empty、noempty |
+| 负责人 10017 | equal、noequal、include、noempty |
+| 协同人 10018 / 前负责人 20028 | equal、noequal、include、empty、noempty |
+| 关联数据多选 10032 | equal、include、allinclude、empty、noempty |
+| 关联业务多选 20002 | in |
+| 关联产品 20004 | include |
 
 ## 调试
 

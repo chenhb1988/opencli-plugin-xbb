@@ -8,17 +8,20 @@ import { fileURLToPath } from 'node:url';
 
 // 验证可选数值参数声明为 type:'str', default:'' 后的端到端序列化行为：
 // 未传参时不写入请求体；显式传 0 时按数字 0 写入。
+// 同时回归列表筛选 --symbol / conditions[].symbol 的合法值校验：非法值直接返回 INVALID_SYMBOL、不发请求。
 // 用本地 mock HTTP 服务器接收请求体，避免对真实 API 发起写操作。
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temporaryHome = fs.mkdtempSync(path.join(os.tmpdir(), 'xbb-optional-numeric-test-'));
 fs.mkdirSync(path.join(temporaryHome, '.xbbcli'), { recursive: true });
 
 const receivedBodies = [];
+const receivedUrls = [];
 const server = http.createServer((request, response) => {
   let body = '';
   request.on('data', (chunk) => { body += chunk; });
   request.on('end', () => {
     receivedBodies.push(JSON.parse(body));
+    receivedUrls.push(request.url);
     response.setHeader('Content-Type', 'application/json');
     response.end(JSON.stringify({ code: 1, msg: 'ok', result: { dataId: 1 } }));
   });
@@ -36,6 +39,10 @@ fs.writeFileSync(path.join(temporaryHome, '.xbbcli', 'config.env'), JSON.stringi
     enable: true,
   },
 ]));
+// 预置字段缓存，--attr 校验不再触发 form/get 请求，保证每个用例只有一次列表请求
+fs.writeFileSync(path.join(temporaryHome, '.xbbcli', 'xbb-optional-numeric-test.form-fields.json'), JSON.stringify({
+  572924: { attrs: ['text_1', 'date_1'], updatedAt: Date.now() },
+}));
 
 const childEnvironment = { ...process.env, USERPROFILE: temporaryHome, HOME: temporaryHome };
 for (const name of Object.keys(childEnvironment)) {
@@ -63,6 +70,13 @@ async function captureBody(label, args) {
   const result = await runCommand(args);
   assert.equal(receivedBodies.length, before + 1, `${label}: expected exactly one HTTP request (stderr: ${result.stderr})`);
   return receivedBodies[receivedBodies.length - 1];
+}
+
+async function expectNoRequest(label, args) {
+  const before = receivedBodies.length;
+  const result = await runCommand(args);
+  assert.equal(receivedBodies.length, before, `${label}: must not send a request (stderr: ${result.stderr})`);
+  return JSON.parse(result.stdout)[0];
 }
 
 let passed = 0;
@@ -119,6 +133,90 @@ try {
   const leadZero = await captureBody('lead-list isPublic=0', ['lead-list', '--formId', '4885596', '--isPublic', '0']);
   assert.equal(leadZero.isPublic, 0, '--isPublic 0 must be serialized as the number 0');
   report('lead-list writes isPublic: 0 when --isPublic 0 is provided');
+
+  // business-info panorama：queryType / requestId / userId 可选，type/subType 必填
+  const panoramaDefault = await captureBody('business-info-panorama default', [
+    'business-info', 'panorama', '--companyName', '测试公司', '--type', '1', '--subType', '4',
+  ]);
+  assert.equal(receivedUrls.at(-1), '/pro/v2/api/jingxiansuo/customerPanorama');
+  assert.equal(panoramaDefault.type, 1);
+  assert.equal(panoramaDefault.subType, 4);
+  assert.equal(Object.hasOwn(panoramaDefault, 'queryType'), false, 'request body must not contain queryType when --queryType is omitted');
+  assert.equal(Object.hasOwn(panoramaDefault, 'requestId'), false, 'request body must not contain requestId when --requestId is omitted');
+  assert.equal(Object.hasOwn(panoramaDefault, 'userId'), false, 'request body must not contain userId when --userId is omitted');
+  report('business-info-panorama omits queryType/requestId/userId when not provided');
+
+  const panoramaFull = await captureBody('business-info-panorama queryType/requestId', [
+    'business-info', 'panorama', '--companyName', '91330100799655058B', '--queryType', '2',
+    '--type', '1', '--subType', '4', '--requestId', '1795420800', '--userId', 'test-user-2',
+  ]);
+  assert.equal(panoramaFull.queryType, 2, '--queryType 2 must be serialized as the number 2');
+  assert.equal(panoramaFull.requestId, 1795420800, '--requestId must be serialized as a number');
+  assert.equal(panoramaFull.userId, 'test-user-2');
+  report('business-info-panorama writes queryType/requestId/userId when provided');
+
+  const panoramaZero = await captureBody('business-info-panorama requestId=0', [
+    'business-info', 'panorama', '--companyName', '测试公司', '--type', '1', '--subType', '4', '--requestId', '0',
+  ]);
+  assert.equal(Object.hasOwn(panoramaZero, 'requestId'), false, '--requestId 0 must be omitted so the server generates one');
+  report('business-info-panorama omits requestId when it is <= 0');
+
+  await captureBody('business-info-purchasing-power', [
+    'business-info', 'purchasing-power', '--companyName', '测试公司', '--type', '4', '--subType', '16',
+  ]);
+  assert.equal(receivedUrls.at(-1), '/pro/v2/api/jingxiansuo/customerPurchasingPower');
+  report('business-info-purchasing-power posts to customerPurchasingPower');
+
+  const contactPhone = await captureBody('business-info-contact-phone default', [
+    'business-info', 'contact-phone', '--companyName', '测试公司',
+  ]);
+  assert.equal(receivedUrls.at(-1), '/pro/v2/api/jingxiansuo/customerContactPhone');
+  assert.equal(contactPhone.type, 16, 'contact-phone must default --type to 16');
+  assert.equal(contactPhone.subType, 1, 'contact-phone must default --subType to 1');
+  report('business-info-contact-phone defaults type=16/subType=1');
+
+  const contactPhoneOverride = await captureBody('business-info-contact-phone override', [
+    'business-info', 'contact-phone', '--companyName', '测试公司', '--type', '16', '--subType', '2',
+  ]);
+  assert.equal(contactPhoneOverride.subType, 2, 'explicit --subType must override the default');
+  report('business-info-contact-phone honors explicit --subType');
+
+  const badTypeRow = await expectNoRequest('business-info-panorama type 16', [
+    'business-info', 'panorama', '--companyName', '测试公司', '--type', '16', '--subType', '1',
+  ]);
+  assert.equal(badTypeRow.code, 'INVALID_TYPE');
+  report('business-info-panorama rejects a type outside the interface');
+
+  const badQueryTypeRow = await expectNoRequest('business-info-panorama queryType 3', [
+    'business-info', 'panorama', '--companyName', '测试公司', '--queryType', '3', '--type', '1', '--subType', '4',
+  ]);
+  assert.equal(badQueryTypeRow.code, 'INVALID_QUERY_TYPE');
+  report('business-info-panorama rejects queryType other than 1/2');
+
+  // 列表筛选 symbol 校验：非法值返回 INVALID_SYMBOL 且不发请求（服务端会静默忽略并返回全量数据）
+  const invalidSymbolRow = await expectNoRequest('customer-list invalid --symbol', [
+    'customer-list', '--formId', '572924', '--attr', 'text_1', '--value', '1', '--symbol', 'equal2',
+  ]);
+  assert.equal(invalidSymbolRow.code, 'INVALID_SYMBOL');
+  report('customer-list rejects an invalid --symbol without sending a request');
+
+  const invalidConditionsSymbolRow = await expectNoRequest('customer-list invalid conditions symbol', [
+    'customer-list', '--formId', '572924', '--conditions', '[{"attr":"text_1","value":["1"],"symbol":"equal2"}]',
+  ]);
+  assert.equal(invalidConditionsSymbolRow.code, 'INVALID_SYMBOL');
+  report('customer-list rejects an invalid symbol inside --conditions');
+
+  const inBody = await captureBody('customer-list --symbol in', [
+    'customer-list', '--formId', '572924', '--attr', 'text_1', '--value', '1', '--symbol', 'in',
+  ]);
+  assert.deepEqual(inBody.conditions, [{ attr: 'text_1', value: ['1'], symbol: 'in' }]);
+  report('customer-list serializes a valid --symbol');
+
+  const rangeBody = await captureBody('customer-list --conditions range', [
+    'customer-list', '--formId', '572924', '--conditions', '[{"attr":"date_1","value":[1,2],"symbol":"range"}]',
+  ]);
+  assert.deepEqual(rangeBody.conditions, [{ attr: 'date_1', value: [1, 2], symbol: 'range' }]);
+  report('customer-list accepts a valid symbol inside --conditions');
 
   console.log(`optional numeric args test passed (${passed} assertions).`);
 } finally {

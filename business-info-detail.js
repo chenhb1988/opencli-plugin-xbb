@@ -83,6 +83,7 @@ function makeSuccessRows(data) {
 cli({
   site: 'xbb',
   name: 'business-info-detail',
+  group: 'business-info',
   description: '按 pid 查询企业工商登记信息（需购买工商查询服务方可调用）',
   strategy: Strategy.PUBLIC,
   access: 'read',

@@ -1,6 +1,6 @@
 import { cli, Strategy } from './xbb-registry.js';
 import { getRuntimeConfig, requestGateway, createPagination } from './xbb-http.js';
-import { buildConditions, validateAttrField } from './xbb-conditions.js';
+import { buildConditions, validateAttrField, SYMBOL_HELP } from './xbb-conditions.js';
 
 const API_PATH = '/pro/v2/api/workReportDaily/list';
 const MISSING_TOKEN_MESSAGE = '缺少有效token，请先执行 xbbcli auth login 或 xbbcli token-set';
@@ -24,7 +24,7 @@ cli({
     { name: 'conditions', type: 'str', default: '', help: '筛选条件 JSON 数组字符串，优先级高于 --attr/--value' },
     { name: 'attr', type: 'str', default: '', help: '筛选字段 attr' },
     { name: 'value', type: 'str', default: '', help: '筛选值，和 --attr 配合使用' },
-    { name: 'symbol', type: 'str', default: 'equal', help: '筛选操作符，默认 equal' },
+    { name: 'symbol', type: 'str', default: 'equal', help: SYMBOL_HELP },
     { name: 'page', type: 'str', default: '', help: '页码（可选）' },
     { name: 'pageSize', type: 'str', default: '', help: '每页数量（可选）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体和返回体调试信息' },

@@ -7,6 +7,35 @@ import { resolveFormIdByBusinessType } from './xbb-form-example.js';
 const FORM_GET_API_PATH = '/pro/v2/api/form/get';
 const FORM_FIELDS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
+// 官方列表筛选条件支持的 symbol 全集；不同字段类型只允许其中一部分（见 README 列表筛选条件）
+// 服务端对格式错误的 conditions 会直接忽略筛选并返回全量数据，因此 CLI 在发请求前先校验
+export const CONDITION_SYMBOLS = Object.freeze([
+  'equal',
+  'noequal',
+  'in',
+  'noin',
+  'like',
+  'nolike',
+  'empty',
+  'noempty',
+  'greatethan',
+  'greaterequal',
+  'lessthan',
+  'lessequal',
+  'range',
+  'include',
+  'allinclude',
+]);
+
+export const SYMBOL_HELP = `筛选操作符，默认 equal；可选 ${CONDITION_SYMBOLS.join('/')}`;
+
+function assertConditionSymbol(symbol, where) {
+  const value = String(symbol);
+  if (!CONDITION_SYMBOLS.includes(value)) {
+    throw new Error(`INVALID_SYMBOL:${where} 不支持「${value}」，可选：${CONDITION_SYMBOLS.join('/')}`);
+  }
+}
+
 // 列表命令共用：conditions 集合组装，--conditions 优先，其次 --attr/--value 组合
 export function buildConditions(kwargs, { normalizeValue = (value) => String(value) } = {}) {
   if (typeof kwargs.conditions === 'string' && kwargs.conditions.trim()) {
@@ -19,6 +48,14 @@ export function buildConditions(kwargs, { normalizeValue = (value) => String(val
     if (!Array.isArray(parsed)) {
       throw new Error('INVALID_CONDITIONS:conditions 必须是 JSON 数组');
     }
+    parsed.forEach((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new Error(`INVALID_CONDITIONS:conditions[${index}] 必须是对象`);
+      }
+      if (item.symbol !== undefined) {
+        assertConditionSymbol(item.symbol, `conditions[${index}].symbol`);
+      }
+    });
     return parsed;
   }
 
@@ -31,10 +68,13 @@ export function buildConditions(kwargs, { normalizeValue = (value) => String(val
     return [];
   }
 
+  const symbol = String(kwargs.symbol || 'equal');
+  assertConditionSymbol(symbol, '--symbol');
+
   return [{
     attr: String(kwargs.attr),
     value: [normalizeValue(kwargs.value)],
-    symbol: String(kwargs.symbol || 'equal'),
+    symbol,
   }];
 }
 
