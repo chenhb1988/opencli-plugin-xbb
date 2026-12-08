@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { cli, Strategy } from './xbb-registry.js';
-import { clearEnvVars, getEnvVarNames, hasEnvConfig, readEnvConfig } from './xbb-config.js';
 
 const CONFIG_DIR = path.join(os.homedir(), '.xbbcli');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.env');
@@ -44,13 +43,7 @@ function enableSingle(companies) {
   return enableOnly(companies, enabledIndex === -1 ? 0 : enabledIndex);
 }
 
-function maskToken(token) {
-  const value = String(token || '').trim();
-  if (!value) return '';
-  if (value.length <= 12) return `${value.slice(0, 4)}****`;
-  return `${value.slice(0, 8)}****${value.slice(-4)}`;
-}
-function createResult(status, message, corpid, enable, companyCount, envStored = 'skipped', envFile = '') {
+function createResult(status, message, corpid, enable, companyCount) {
   return [{
     status,
     message,
@@ -58,8 +51,6 @@ function createResult(status, message, corpid, enable, companyCount, envStored =
     corpid,
     enable,
     companyCount,
-    envStored,
-    envFile,
   }];
 }
 
@@ -68,10 +59,6 @@ async function delCompany(kwargs) {
   if (!corpid) {
     return createResult('error', '缺少 --corpid', '', '', '');
   }
-
-  const alsoEnv = String(kwargs.env ?? '1').trim() !== '0';
-  const envPresent = hasEnvConfig();
-  const envBefore = envPresent ? String(readEnvConfig().corpid || '').trim() : '';
 
   const companies = readCompanies();
   if (!companies.length) {
@@ -90,38 +77,13 @@ async function delCompany(kwargs) {
     ? `已删除 corpid=${corpid}，剩余 ${next.length} 家公司，当前启用 corpid=${enabledCorpid}`
     : `已删除 corpid=${corpid}，本地已无公司配置`];
 
-  let envStored = 'skipped';
-  let envFile = '';
-
-  if (alsoEnv) {
-    try {
-      const result = clearEnvVars();
-      envStored = result.stored;
-      envFile = result.file;
-      if (envStored === 'none') {
-        parts.push('未检测到 XBB_* 环境变量，无需删除');
-      } else {
-        const suffix = process.platform === 'win32' ? '（已打开的终端需重开才会消失）' : '';
-        parts.push(`环境变量 ${getEnvVarNames().join('、')} 已删除${suffix}`);
-      }
-      // 环境变量已清空，说明删除后的实际生效来源
-      if (envStored !== 'none' || envBefore) {
-        if (next.length) {
-          parts.push(`此后业务命令使用 config.env 中启用的 corpid=${enabledCorpid}`);
-        } else {
-          parts.push('此后没有可用凭证，请重新执行 xbbcli token-set 或 xbbcli auth-login');
-        }
-      }
-    } catch (error) {
-      envStored = 'failed';
-      envFile = String(error.message || error);
-      return createResult('partial', `${parts.join('；')}；删除环境变量失败：${envFile}`, corpid, next.length ? 'true' : '', next.length, envStored, envFile);
-    }
-  } else if (envPresent) {
-    parts.push(`注意：环境变量 XBB_*（corpid=${envBefore || '未知'}）仍然存在（供外部系统使用；业务命令不再读取）；如需一并删除请改用 --env 1（或不指定该参数）`);
+  if (next.length) {
+    parts.push(`此后业务命令使用 config.env 中启用的 corpid=${enabledCorpid}`);
+  } else {
+    parts.push('此后没有可用凭证，请重新执行 xbbcli token-set 或 xbbcli auth-login');
   }
 
-  return createResult('ok', parts.join('；'), corpid, next.length ? 'true' : '', next.length, envStored, envFile);
+  return createResult('ok', parts.join('；'), corpid, next.length ? 'true' : '', next.length);
 }
 
 cli({
@@ -135,8 +97,7 @@ cli({
   domain: 'proapi.xbongbong.com',
   args: [
     { name: 'corpid', type: 'str', help: '要删除的公司 id，必须是已保存的 corpid（必填）' },
-    { name: 'env', type: 'str', default: '1', help: '是否同时删除 XBB_* 环境变量：1 删除（默认），0 仅删除 config.env 保留环境变量。Windows 删除用户级变量，其他平台清理 ~/.xbbcli/env.sh' },
   ],
-  columns: ['status', 'message', 'configFile', 'corpid', 'enable', 'companyCount', 'envStored', 'envFile'],
+  columns: ['status', 'message', 'configFile', 'corpid', 'enable', 'companyCount'],
   func: delCompany,
 });

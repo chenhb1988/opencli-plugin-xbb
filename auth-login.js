@@ -60,8 +60,6 @@ function makeRow(fields) {
     departmentUserFile: '',
     corpName: '',
     userName: '',
-    envStored: '',
-    envFile: '',
     code: '',
     msg: '',
     ...fields,
@@ -284,7 +282,6 @@ async function authLogin(kwargs) {
         corpid: exchange.corpid,
         token: exchange.token,
         userId: exchange.userId,
-        env: String(kwargs.env ?? '0'),
       });
     } catch (error) {
       await finish(session, keepOpen);
@@ -328,10 +325,9 @@ cli({
     { name: 'timeout', type: 'str', default: '', help: `等待登录完成的秒数（默认 ${DEFAULT_TIMEOUT_SECONDS}）` },
     { name: 'corpid', type: 'str', default: '', help: '期望登录的企业 ID；与实际登录企业不一致时报错（可选）' },
     { name: 'keepOpen', type: 'bool', default: false, help: '登录成功后保留浏览器窗口（默认自动关闭）' },
-    { name: 'env', type: 'str', default: '0', help: '存储方式：0 仅写入 config.env 文件（默认）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体、返回体与浏览器信息（密钥只显示掩码）' },
     { name: 'raw', type: 'bool', default: false, help: '输出换取 API token 接口返回的原文' },
   ],
-  columns: ['status', 'message', 'configFile', 'corpid', 'baseurl', 'userId', 'enable', 'companyCount', 'formlistFile', 'commandMapFile', 'departmentUserFile', 'corpName', 'userName', 'envStored', 'envFile', 'code', 'msg'],
+  columns: ['status', 'message', 'configFile', 'corpid', 'baseurl', 'userId', 'enable', 'companyCount', 'formlistFile', 'commandMapFile', 'departmentUserFile', 'corpName', 'userName', 'code', 'msg'],
   func: authLogin,
 });

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { cli, Strategy } from './xbb-registry.js';
-import { readEnvConfig, hasEnvConfig } from './xbb-config.js';
 
 const CONFIG_DIR = path.join(os.homedir(), '.xbbcli');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.env');
@@ -51,7 +50,7 @@ function maskToken(token) {
   return `${value.slice(0, 8)}****${value.slice(-4)}`;
 }
 function makeErrorRow(code, msg) {
-  return [{ enable: '', corpid: '', corpName: '', userName: '', userId: '', baseurl: '', token: '', code, msg, source: '' }];
+  return [{ enable: '', corpid: '', corpName: '', userName: '', userId: '', baseurl: '', token: '', code, msg }];
 }
 
 cli({
@@ -68,13 +67,11 @@ cli({
     { name: 'raw', type: 'bool', default: false, help: '输出本地配置原文（token 仍按 --showToken 决定是否掩码）' },
     { name: 'debug', type: 'bool', default: false, help: '输出配置路径等调试信息' },
   ],
-  columns: ['enable', 'corpid', 'userId', 'baseurl', 'token', 'corpName', 'userName', 'code', 'msg', 'source'],
+  columns: ['enable', 'corpid', 'userId', 'baseurl', 'token', 'corpName', 'userName', 'code', 'msg'],
   func: async (kwargs) => {
     const showToken = Boolean(kwargs.showToken);
     const debug = Boolean(kwargs.debug);
     const companies = readCompanies();
-    const envConfig = readEnvConfig();
-    const envPresent = hasEnvConfig(envConfig);
     if (debug) {
       process.stderr.write(`[debug] ConfigFile: ${CONFIG_FILE}\n[debug] CompanyCount: ${companies.length}\n`);
     }
@@ -85,30 +82,10 @@ cli({
         ...item,
         token: showToken ? String(item.token || '') : maskToken(item.token),
       }));
-      const rawEnv = envPresent
-        ? { ...envConfig, token: showToken ? String(envConfig.token || '') : maskToken(envConfig.token) }
-        : null;
-      return [{ raw: JSON.stringify({ companies: rawCompanies, env: rawEnv }, null, 2) }];
+      return [{ raw: JSON.stringify({ companies: rawCompanies }, null, 2) }];
     }
 
     const rows = [];
-
-    // 环境变量行：XBB_CORPID / XBB_TOKEN 有值就回显，source=env；仅供外部系统消费，业务命令不再读取
-    if (envPresent) {
-      rows.push({
-        enable: '',
-        corpid: String(envConfig.corpid || ''),
-        userId: String(envConfig.userId || ''),
-        baseurl: String(envConfig.baseurl || ''),
-        token: showToken ? String(envConfig.token || '') : maskToken(envConfig.token),
-        corpName: String(envConfig.corpName || ''),
-        userName: String(envConfig.userName || ''),
-        code: '',
-        msg: 'XBB_* 环境变量存在（仅供外部系统，业务命令不再读取）',
-        source: 'env',
-      });
-    }
-
     const enabledCount = companies.filter((item) => item.enable === true).length;
     for (const item of companies) {
       const isEnabled = item.enable === true;
@@ -122,7 +99,6 @@ cli({
         userName: String(item.userName || ''),
         code: '',
         msg: isEnabled ? '来源为 config.env，当前生效' : '',
-        source: 'config',
       });
     }
 
@@ -139,7 +115,6 @@ cli({
         token: '',
         corpName: '',
         userName: '',
-        source: 'config',
         code: 'INVALID_ENABLE',
         msg: `配置中启用（enable=true）的公司数量为 ${enabledCount}，请用 xbbcli token-use --corpid <CORPID> 修正`,
       });

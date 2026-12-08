@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { cli, Strategy, getRegistry } from './xbb-registry.js';
-import { readActiveConfig, getEnvVarNames } from './xbb-config.js';
+import { readActiveConfig } from './xbb-config.js';
 
 const CONFIG_DIR = path.join(os.homedir(), '.xbbcli');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.env');
@@ -83,10 +83,9 @@ async function authStatus(kwargs) {
   const companies = readCompanies();
   const hasActive = Boolean(trim(active.corpid) || trim(active.token));
   const source = hasActive ? 'config' : 'none';
-  const envNames = getEnvVarNames().filter((name) => trim(process.env[name]));
 
   if (kwargs.debug) {
-    process.stderr.write(`[debug] ConfigFile: ${CONFIG_FILE}\n[debug] Companies: ${companies.length}\n[debug] EnvVarsSet: ${envNames.join(', ') || 'none'}\n`);
+    process.stderr.write(`[debug] ConfigFile: ${CONFIG_FILE}\n[debug] Companies: ${companies.length}\n`);
   }
 
   const token = trim(active.token);
@@ -105,11 +104,7 @@ async function authStatus(kwargs) {
   const verifiedRows = withVerify(rows, verify);
 
   if (source === 'none') {
-    // 没有生效配置时不把残留的环境变量值当真值回显；检测到 XBB_* 时提示本版本不再读取
     const notes = ['没有处于激活状态的配置：config.env 中不存在 enable=true 的公司；请先执行 xbbcli auth-login 或 xbbcli token-set'];
-    if (envNames.length) {
-      notes.push('检测到 XBB_* 环境变量，但本版本不再读取环境变量');
-    }
     return withNotes(verifiedRows, notes);
   }
 
@@ -130,7 +125,7 @@ cli({
   domain: 'proapi.xbongbong.com',
   args: [
     { name: 'showToken', type: 'bool', default: false, help: '显示完整 token；默认只输出中间掩码' },
-    { name: 'debug', type: 'bool', default: false, help: '在 stderr 输出配置文件路径、公司数量与生效的环境变量名（不含 token 明文）' },
+    { name: 'debug', type: 'bool', default: false, help: '在 stderr 输出配置文件路径与公司数量（不含 token 明文）' },
   ],
   columns: ['key', 'value'],
   func: authStatus,

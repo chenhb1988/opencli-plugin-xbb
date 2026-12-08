@@ -2,9 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getRegistry } from './xbb-registry.js';
-import { persistEnvVars } from './xbb-config.js';
 
-// token-set 与 auth-login 共用的凭证落盘逻辑：写 config.env、表单缓存、命令映射、部门/员工缓存、环境变量
+// token-set 与 auth-login 共用的凭证落盘逻辑：写 config.env、表单缓存、命令映射、部门/员工缓存
 export const CONFIG_DIR = path.join(os.homedir(), '.xbbcli');
 export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.env');
 export const FORMLIST_FILE_SUFFIX = '.formlist.json';
@@ -197,7 +196,7 @@ function getUserName(userRows, userId) {
 }
 
 // 把 corpName / userName 合并进 config.env 对应公司，返回是否真的写过文件
-// config.env 里没有这家公司的条目时（纯环境变量模式）直接跳过，避免凭空生成一份只有 corpName 的 config.env
+// config.env 里没有这家公司的条目时直接跳过，避免凭空生成一份只有 corpName 的 config.env
 export function writeCompanyProfile(corpid, profile) {
   const target = String(corpid || '').trim();
   const fields = Object.entries(profile).filter(([, value]) => String(value || '').trim() !== '');
@@ -347,7 +346,7 @@ function writeCommandMap(corpid) {
   return commandMapFile;
 }
 
-export function createResult(status, message, corpid, baseurl, userId, formlistFile = '', commandMapFile = '', enable = '', companyCount = '', departmentUserFile = '', corpName = '', userName = '', envStored = '', envFile = '') {
+export function createResult(status, message, corpid, baseurl, userId, formlistFile = '', commandMapFile = '', enable = '', companyCount = '', departmentUserFile = '', corpName = '', userName = '') {
   return [{
     status,
     message,
@@ -362,8 +361,6 @@ export function createResult(status, message, corpid, baseurl, userId, formlistF
     departmentUserFile,
     corpName,
     userName,
-    envStored,
-    envFile,
   }];
 }
 
@@ -429,20 +426,6 @@ export async function saveCompanyCredentials(kwargs) {
   }
 
   const baseurl = resolveBaseUrl(corpid);
-  const envOnly = String(kwargs.env ?? '0').trim() === '1';
-
-  // env=1：仅写入环境变量，跳过所有本地文件写入（config.env、表单缓存、命令映射、部门/员工缓存）
-  if (envOnly) {
-    try {
-      const envResult = persistEnvVars({ corpid, token: personalToken, baseurl, userId });
-      return createResult('ok', '已写入环境变量（未写入任何本地文件）', corpid, baseurl, userId, '', '', '', '', '', '', '', envResult.stored, envResult.file);
-    } catch (error) {
-      const detail = String(error.message || error);
-      return createResult('error', `写入环境变量失败：${detail}`, corpid, baseurl, userId, '', '', '', '', '', '', '', 'failed', detail);
-    }
-  }
-
-  // env=0（默认）：仅写入 config.env 文件与各类缓存，不写入环境变量
   const companies = upsertCompany(readCompanies(), { corpid, token: personalToken, baseurl, userId });
 
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
@@ -451,7 +434,7 @@ export async function saveCompanyCredentials(kwargs) {
   try {
     const cache = await refreshLocalCaches(corpid, userId);
     const { formlistFile, commandMapFile, departmentUserFile, corpName, userName } = cache;
-    return createResult('ok', '已保存 corpid、token、baseurl、userId，并同步表单模板缓存、命令映射文件与部门/员工缓存', corpid, baseurl, userId, formlistFile, commandMapFile, true, companies.length, departmentUserFile, corpName, userName, 'skipped', '');
+    return createResult('ok', '已保存 corpid、token、baseurl、userId，并同步表单模板缓存、命令映射文件与部门/员工缓存', corpid, baseurl, userId, formlistFile, commandMapFile, true, companies.length, departmentUserFile, corpName, userName);
   } catch (error) {
     return createResult(
       'partial',

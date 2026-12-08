@@ -93,7 +93,7 @@ xbbcli auth-login --corpid <CORPID>  # 校验登录的企业，不一致时报�
 xbbcli auth-login --keepOpen      # 登录成功后保留浏览器窗口（默认自动关闭）
 ```
 
-执行后与 `token-set` 等价：`--env 0`（默认）写入 `~/.xbbcli/config.env`、刷新表单缓存、命令映射与部门/员工缓存（不写环境变量）；`--env 1` 仅写入 `XBB_*` 环境变量（供外部系统使用，本 CLI 不读取），不写任何本地文件。
+执行后与 `token-set` 等价：写入 `~/.xbbcli/config.env`，并刷新表单缓存、命令映射与部门/员工缓存。
 
 在容器 / AI 客户端沙箱里启动浏览器：Linux 下以 root 运行时自动追加 `--no-sandbox`（否则 Chrome 会直接退出）；如果以非 root 运行但被 seccomp / user namespace 限制，可显式指定 `XBB_CHROME_NO_SANDBOX=1` 强制追加该参数，例如：
 
@@ -179,8 +179,7 @@ xbbcli auth permission --checkUserId <USER_ID> --businessType 0 --formId 2040862
 ```bash
 xbbcli auth-status                # 回显当前激活的配置（token 默认掩码）
 xbbcli auth-status --showToken    # 需要完整 token 时
-xbbcli auth-logout                # 登出：删除激活的那一家配置 + 清除 XBB_* 环境变量
-xbbcli auth-logout --env 0        # 只删 config.env，保留环境变量
+xbbcli auth-logout                # 登出：删除激活的那一家配置
 ```
 
 - `auth-status` 以 `key` / `value` 两列回显当前生效的配置值，固定 6 行：`corpid`、`corpName`、`userName`、`userId`、`baseurl`、`token`；随后追加 1 行 `验证`（用一次 `user-list --pageSize 1` 调用实测 token：`有效` / `无效-请重新配置token`）；不再输出 `status`、`source`、`message`、`enable`、`companyCount`、`envActive`、`configFile`、`code`、`msg` 这些元信息列。
@@ -197,37 +196,15 @@ token     user_6***a7da
 note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 xbbcli token-use 修正
 ```
 
-- 冲突提醒只在需要时以 `note` 行追加：`config.env` 里出现多个 `enable=true` 时提示用 `token-use` 修正；没有任何生效配置时提示下一步命令，若同时检测到 `XBB_*` 环境变量，会追加一条「检测到 XBB_* 环境变量，但本版本不再读取环境变量」。
+- 冲突提醒只在需要时以 `note` 行追加：`config.env` 里出现多个 `enable=true` 时提示用 `token-use` 修正；没有任何生效配置时提示下一步命令。
 - `auth-status` 的 `验证` 行会实打实发起一次 `user-list --pageSize 1` 请求（等价于手工执行 `xbbcli user-list --pageSize 1`）：接口成功（含 `NO_DATA` 空清单）→ `有效`；接口返回业务错误码或请求异常 → `无效-请重新配置token`。没有生效配置或缺少 token 时不再发起请求，直接给出 `无效-请重新配置token`；`--debug` 会输出判定结果与原因。
-- 没有任何生效配置时，6 个配置值一律留空（`验证` 行为 `无效-请重新配置token`）并给出 `note` 提示下一步命令（即使 `XBB_BASEURL` / `XBB_USERID` 单独残留也不会当成生效值回显）；检测到 `XBB_*` 环境变量时追加提示「本版本不再读取环境变量」。配置文件路径、公司数量与检测到的 `XBB_*` 环境变量名改用 `--debug` 输出到 stderr。
+- 没有任何生效配置时，6 个配置值一律留空（`验证` 行为 `无效-请重新配置token`）并给出 `note` 提示下一步命令。配置文件路径与公司数量改用 `--debug` 输出到 stderr。
 - `auth-status` 默认把 token 掩码为「前 6 + `***` + 后 4」（长度不足 11 时只保留前 2 位），只有 `--showToken` 才输出明文。
-- `auth-logout` 只删除 `enable=true` 的那一条，**不会**把其他公司自动提升为启用：登出后本地可能一个启用公司都没有，需要 `xbbcli token-use --corpid <CORPID>` 或重新 `auth-login` / `token-set`。想保留其他公司并可切换时，用 `xbbcli token-del --corpid <CORPID>`（它会保证剩余配置仍有且仅有一个启用；默认还会删除 `XBB_*` 环境变量，传 `--env 0` 可保留）。
+- `auth-logout` 只删除 `enable=true` 的那一条，**不会**把其他公司自动提升为启用：登出后本地可能一个启用公司都没有，需要 `xbbcli token-use --corpid <CORPID>` 或重新 `auth-login` / `token-set`。想保留其他公司并可切换时，用 `xbbcli token-del --corpid <CORPID>`（它会保证剩余配置仍有且仅有一个启用）。
 - 删除前 `config.env` 会整份备份到 `~/.xbbcli/config.env.bak`（每次登出覆盖），`backupFile` 列给出路径；误删把 `.bak` 复制回 `config.env` 即可恢复。
-- 默认**同时**清除 `XBB_*` 环境变量：Windows 用 `reg delete HKCU\Environment` 删除用户级变量（已打开的终端要重开才生效，`envStored` 为 `user`，原本就不存在时为 `none`）；macOS/Linux 清理 `~/.xbbcli/env.sh` 里的 `export XBB_*` 行（文件清空则删除，`envStored` 为 `cleared` / `removed` / `none`）。传 `--env 0` 时只删 `config.env`，此时若环境变量仍在，`message` 会提示环境变量仍存在（供外部系统使用；业务命令不再读取），并给出改用 `--env 1` 一并清除的建议。
-- `config.env` 没有启用公司时：只有在环境变量确实存在时才只清环境变量（`config.env` 保持不动）；两者都不存在则返回 `NO_ACTIVE_CONFIG`，不写任何文件。
+- 登出只修改 `config.env`，不读写任何 `XBB_*` 环境变量。
+- `config.env` 没有启用公司时返回 `NO_ACTIVE_CONFIG`，不写任何文件。
 - 任何情况都不改动 `<corpid>.formlist.json` / `<corpid>.command-map.md` / `<corpid>.department-user.json` 三份缓存，重新启用该公司时无需再次拉取。
-
-## 环境变量输出（供外部集成）
-
-自本版本起，业务命令不再读取 `XBB_*` 环境变量，凭证来源唯一化为 `config.env` 中 `enable=true` 的公司；`token-set` / `auth-login` 的 `--env 1` 仍会把凭证写入环境变量，供 CI、容器与其他外部工具集成消费：
-
-| 环境变量 | 对应字段 |
-| --- | --- |
-| `XBB_CORPID` | `corpid` |
-| `XBB_TOKEN` | `token` |
-| `XBB_BASEURL` | `baseurl` |
-| `XBB_USERID` | `userId` |
-| `XBB_CORPNAME` | `corpName` |
-| `XBB_USERNAME` | `userName` |
-
-`token-set` / `auth-login` 通过 `--env` 控制存储方式：`--env 0`（默认）仅写入本地文件（`config.env` 与各类缓存），`--env 1` 仅写入环境变量（不写任何本地文件）。选 `--env 1` 时会把 `corpid`/`token`/`baseurl`/`userId` 写入环境变量：
-
-- Windows：用 `setx` 写入用户级环境变量，**只对新开的终端生效**
-- macOS/Linux：写入 `~/.xbbcli/env.sh`（`export` 形式，权限 600），需要 `source ~/.xbbcli/env.sh` 才在当前 shell 生效
-
-`token-list` 会把环境变量行（`source=env`）与 `config.env` 中的公司行（`source=config`）一起列出：环境变量行在 `msg` 列标注「XBB_* 环境变量存在（仅供外部系统，业务命令不再读取）」，`config.env` 的启用行固定标注「来源为 config.env，当前生效」；`token-use` 只切换 `config.env` 中的启用公司，不读写 `XBB_*` 环境变量；`token-del` 默认在删除公司的同时一并删除 `XBB_*` 环境变量（`--env 0` 可保留），并在 `message` 说明删除后的实际生效来源。
-
-> 注意：`token-del --env 0` 保留环境变量时，`XBB_*` 仍会存在（仅供外部系统使用；业务命令不再读取），`message` 会给出提示；要连环境变量一起清理，用 `token-del` 默认行为（不传 `--env`）或执行 `xbbcli auth-logout`（默认就会清除 `XBB_*`）；也可以手工执行 `setx XBB_TOKEN ""`（其余 `XBB_*` 同理，Windows 需重开终端）或删除 `~/.xbbcli/env.sh` 并 `unset` 当前 shell 中已导出的变量。
 
 ## 当前支持的命令
 
@@ -235,19 +212,19 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 
 认证与权限命令统一归入 `auth` 分组：`xbbcli auth login` / `auth logout` / `auth status` / `auth refresh-cache` / `auth permission`（`xbbcli auth -h` 查看子命令；`xbbcli auth-login` 等旧写法仍可直接使用）。
 
-- `auth-login`：拉起本地浏览器完成交互式登录（账号密码 / 短信 / 扫码均可），自动读取 Web 会话、换取 API token 并复用 `token-set` 落盘；支持 `--browser`、`--timeout`、`--corpid`、`--keepOpen`、`--env`、`--debug`、`--raw`
-- `auth-status`：以 `key` / `value` 两列回显当前激活配置的 `corpid`、`corpName`、`userName`、`userId`、`baseurl`、`token`（token 默认中间掩码，`--showToken` 出明文），并追加 `验证` 行（调用一次 `user-list --pageSize 1` 实测 token，`有效` / `无效-请重新配置token`）；来源与冲突提醒以 `note` 行追加（多个 `enable=true`；无生效配置时提示下一步命令，检测到 `XBB_*` 时说明本版本不再读取）；`--debug` 在 stderr 输出配置文件路径、公司数量、检测到的 `XBB_*` 环境变量名与验证结果
-- `auth-logout`：删除 `config.env` 中 `enable=true` 的那一条配置，删除前整份备份为 `~/.xbbcli/config.env.bak`；不自动把其他公司提升为启用；默认同时清除 `XBB_*` 环境变量（`--env 0` 跳过，返回 `envStored` / `envFile`）；既无启用公司又无环境变量时返回 `NO_ACTIVE_CONFIG` 且不改动文件
+- `auth-login`：拉起本地浏览器完成交互式登录（账号密码 / 短信 / 扫码均可），自动读取 Web 会话、换取 API token 并复用 `token-set` 落盘；支持 `--browser`、`--timeout`、`--corpid`、`--keepOpen`、`--debug`、`--raw`
+- `auth-status`：以 `key` / `value` 两列回显当前激活配置的 `corpid`、`corpName`、`userName`、`userId`、`baseurl`、`token`（token 默认中间掩码，`--showToken` 出明文），并追加 `验证` 行（调用一次 `user-list --pageSize 1` 实测 token，`有效` / `无效-请重新配置token`）；冲突提醒以 `note` 行追加（多个 `enable=true`；无生效配置时提示下一步命令）；`--debug` 在 stderr 输出配置文件路径、公司数量与验证结果
+- `auth-logout`：删除 `config.env` 中 `enable=true` 的那一条配置，删除前整份备份为 `~/.xbbcli/config.env.bak`；不自动把其他公司提升为启用；既无启用公司时返回 `NO_ACTIVE_CONFIG` 且不改动文件
 - `auth-refresh-cache`：对当前启用公司重新拉取表单缓存、命令映射与部门/员工缓存，并回填 `corpName` / `userName`；失败时返回 `code=CACHE_REFRESH_FAILED`，`message` 注明中断步骤（`formlist` / `command-map` / `department-user` / `profile`），已完成的部分照常输出；支持 `--userId`、`--debug`
 - `auth permission`：查询员工（`--checkUserId`，与当前登录人无关）在指定业务（`--businessType`）下的权限项集合；SaaS 业务传 businessType（如 `100`/`201`/`301`/`401`/`8000`/`20300`），自定义表单传 `--businessType 0` 并附 `--formId`；返回 `permissions` 集合、`permissionCount` 与 `code` / `msg`
 ### 本地凭证（token 分组）
 
 本地凭证命令统一挂在 `token` 分组下，用 `xbbcli token <subcommand>` 调用（`xbbcli token-set` 等连字符写法同样可用；无 businessType）：
 
-- `xbbcli token set`：保存个人 token、`corpid`、`userId`、`baseurl`，并刷新本地表单缓存、命令映射文件与部门/员工缓存；传入的 token 不以 `user_` 开头时，会先为该 `userId` 刷新并保存个人 token；`--env` 控制存储方式：`0`（默认）仅写入本地文件，`1` 仅写入 `XBB_*` 环境变量（供外部系统使用，本 CLI 不读取；Windows 用 `setx`，其他平台写 `~/.xbbcli/env.sh`）且不写任何本地文件；返回 `envStored` / `envFile` 两列
-- `xbbcli token list`：同时列出环境变量行（`source=env`，仅 `XBB_CORPID` / `XBB_TOKEN` 有值时出现，`msg` 标注「仅供外部系统，业务命令不再读取」）与 `config.env` 中保存的全部公司（`source=config`，含 `corpName` 公司名称与 `userName` 操作人姓名），config 启用行在 `msg` 列标注「来源为 config.env，当前生效」；`--showToken` 显示完整 token（默认脱敏）；`--raw` 输出本地配置原文（token 仍按 `--showToken` 决定是否掩码）
-- `xbbcli token use`：切换当前启用的公司（`xbbcli token-use --corpid <CORPID>`），保证仅且只有一个公司被启用；只改动 `config.env`，不读写 `XBB_*` 环境变量
-- `xbbcli token del`：删除指定公司的本地配置（`xbbcli token-del --corpid <CORPID>`），并保证剩余配置中仅且只有一个公司被启用；默认同时删除 `XBB_*` 环境变量（`--env 0` 保留，返回 `envStored` / `envFile` 两列）
+- `xbbcli token set`：保存个人 token、`corpid`、`userId`、`baseurl`，并刷新本地表单缓存、命令映射文件与部门/员工缓存；传入的 token 不以 `user_` 开头时，会先为该 `userId` 刷新并保存个人 token
+- `xbbcli token list`：列出 `config.env` 中保存的全部公司（含 `corpName` 公司名称与 `userName` 操作人姓名），启用行在 `msg` 列标注「来源为 config.env，当前生效」；`--showToken` 显示完整 token（默认脱敏）；`--raw` 输出本地配置原文（token 仍按 `--showToken` 决定是否掩码）
+- `xbbcli token use`：切换当前启用的公司（`xbbcli token-use --corpid <CORPID>`），保证仅且只有一个公司被启用；只改动 `config.env`
+- `xbbcli token del`：删除指定公司的本地配置（`xbbcli token-del --corpid <CORPID>`），并保证剩余配置中仅且只有一个公司被启用
 - `xbbcli token generate`：生成/获取个人 token，`--resetToken 0` 获取（默认）、`1` 刷新；`--checkUserId` 未传则用配置中的 `userId`
 
 `xbbcli token --help` 查看全部子命令。
@@ -580,10 +557,11 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 ## 通用行为
 
 - 先执行一次 `token-set`（或 `auth-login`）保存有效的 `corpid`、`token`、`userId`
-- 用 `xbbcli auth-status` 查看当前生效的配置（`config.env` 中 `enable=true` 的公司）；`xbbcli auth-logout` 删除激活配置并默认清除 `XBB_*` 环境变量（`--env 0` 保留）
+- 用 `xbbcli auth-status` 查看当前生效的配置（`config.env` 中 `enable=true` 的公司）；`xbbcli auth-logout` 删除激活配置
 - 除 `token-set` 外，其余命令都会从 `~/.xbbcli/config.env` 读取 `corpid`
 - 大部分命令会从 `~/.xbbcli/config.env` 读取 `token`
-- 业务命令不再读取 `XBB_*` 环境变量：凭证来源唯一化为 `config.env` 中 `enable=true` 的公司；`--env 1` 写入的 `XBB_*` 仅供外部系统集成使用
+- 本分支不支持环境变量模式：凭证来源唯一化为 `config.env` 中 `enable=true` 的公司
+- 旧版本通过 `--env 1` 写入的 `XBB_*` 环境变量本版本不再读取，也不会自动清除；如不再使用可手工删除（Windows 在「系统属性 → 环境变量」中移除，macOS/Linux 从 shell 配置中删除对应的 `export`）
 - 所有命令会从配置中读取 `userId` 并附加到请求 header 中
 - 大部分命令需要 formId 参数，可以根据业务名称或 businessType 从 `~/.xbbcli/<corpid>.formlist.json` 中获取 formId
 - 需要查询部门 id/名称，或员工 userId/所属部门时，可以先查 `~/.xbbcli/<corpid>.department-user.json`（由 `token-set` 分页抓取并缓存全部部门与员工）
