@@ -27,6 +27,7 @@ docs/.vitepress/cache
 .windsurf
 .claude
 .cortex
+.workbuddy/
 
 # Database files
 *.db
