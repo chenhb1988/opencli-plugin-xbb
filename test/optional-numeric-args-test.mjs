@@ -16,12 +16,14 @@ fs.mkdirSync(path.join(temporaryHome, '.xbbcli'), { recursive: true });
 
 const receivedBodies = [];
 const receivedUrls = [];
+const receivedHeaders = [];
 const server = http.createServer((request, response) => {
   let body = '';
   request.on('data', (chunk) => { body += chunk; });
   request.on('end', () => {
     receivedBodies.push(JSON.parse(body));
     receivedUrls.push(request.url);
+    receivedHeaders.push(request.headers);
     response.setHeader('Content-Type', 'application/json');
     response.end(JSON.stringify({ code: 1, msg: 'ok', result: { dataId: 1 } }));
   });
@@ -133,6 +135,24 @@ try {
   const leadZero = await captureBody('lead-list isPublic=0', ['lead-list', '--formId', '4885596', '--isPublic', '0']);
   assert.equal(leadZero.isPublic, 0, '--isPublic 0 must be serialized as the number 0');
   report('lead-list writes isPublic: 0 when --isPublic 0 is provided');
+
+  // X-Client-Source：激活公司未配置 channel 时默认 xbbcli；配置 channel 后取该值
+  assert.equal(receivedHeaders.at(-1)['x-client-source'], 'xbbcli');
+  report('requests default X-Client-Source to xbbcli');
+
+  fs.writeFileSync(path.join(temporaryHome, '.xbbcli', 'config.env'), JSON.stringify([
+    {
+      corpid: 'xbb-optional-numeric-test',
+      token: 'test-token',
+      userId: 'test-user-id',
+      baseurl: `http://127.0.0.1:${port}`,
+      enable: true,
+      channel: 'test-channel',
+    },
+  ]));
+  await captureBody('lead-list channel header', ['lead-list', '--formId', '4885596']);
+  assert.equal(receivedHeaders.at(-1)['x-client-source'], 'test-channel');
+  report('requests use the active company channel for X-Client-Source');
 
   // business-info panorama：queryType / requestId / userId 可选，type/subType 必填
   const panoramaDefault = await captureBody('business-info-panorama default', [

@@ -22,6 +22,13 @@ function normalizeArg(value) {
   return String(value ?? '').trim();
 }
 
+// 登录页支持 auth_channel 渠道码：拼在 hash 前的查询串（页面 JS 会合并 location.search 与 hash 查询）
+export function buildLoginUrl(channel) {
+  const code = normalizeArg(channel);
+  if (!code) return LOGIN_PAGE_URL;
+  return LOGIN_PAGE_URL.replace('#', `?${new URLSearchParams({ auth_channel: code })}#`);
+}
+
 // 网关域名与企业 baseurl 用同一套 corpid 判定：ding 开头或含 $$ding 走 pro 网关
 function resolveGatewayUrl(corpid) {
   const value = normalizeArg(corpid);
@@ -181,6 +188,7 @@ async function authLogin(kwargs) {
   const explicitBrowser = normalizeArg(kwargs.browser);
   const keepOpen = Boolean(kwargs.keepOpen);
   const expectCorpid = normalizeArg(kwargs.corpid);
+  const loginUrl = buildLoginUrl(kwargs.channel);
   const timeoutValue = normalizeArg(kwargs.timeout);
   const timeoutSeconds = timeoutValue === '' ? DEFAULT_TIMEOUT_SECONDS : Number(timeoutValue);
 
@@ -193,13 +201,13 @@ async function authLogin(kwargs) {
 
   let session;
   try {
-    session = await openBrowser({ browser: explicitBrowser, url: LOGIN_PAGE_URL });
+    session = await openBrowser({ browser: explicitBrowser, url: loginUrl });
   } catch (error) {
     return makeErrorRow('BROWSER_SPAWN_FAILED', `启动浏览器失败：${error.message || error}`);
   }
 
   if (debug) {
-    process.stderr.write(`[debug] Browser: ${session.executablePath}\n[debug] Profile: ${session.userDataDir}\n[debug] LoginPage: ${LOGIN_PAGE_URL}\n`);
+    process.stderr.write(`[debug] Browser: ${session.executablePath}\n[debug] Profile: ${session.userDataDir}\n[debug] LoginPage: ${loginUrl}\n`);
   }
 
   try {
@@ -282,6 +290,7 @@ async function authLogin(kwargs) {
         corpid: exchange.corpid,
         token: exchange.token,
         userId: exchange.userId,
+        channel: normalizeArg(kwargs.channel),
       });
     } catch (error) {
       await finish(session, keepOpen);
@@ -324,6 +333,7 @@ cli({
     { name: 'browser', type: 'str', default: '', help: '浏览器：chrome / edge / 可执行文件路径；不传则自动探测' },
     { name: 'timeout', type: 'str', default: '', help: `等待登录完成的秒数（默认 ${DEFAULT_TIMEOUT_SECONDS}）` },
     { name: 'corpid', type: 'str', default: '', help: '期望登录的企业 ID；与实际登录企业不一致时报错（可选）' },
+    { name: 'channel', type: 'str', default: '', help: '渠道码（可选）；作为 auth_channel 参数拼接到登录页 URL' },
     { name: 'keepOpen', type: 'bool', default: false, help: '登录成功后保留浏览器窗口（默认自动关闭）' },
     { name: 'debug', type: 'bool', default: false, help: '输出请求体、返回体与浏览器信息（密钥只显示掩码）' },
     { name: 'raw', type: 'bool', default: false, help: '输出换取 API token 接口返回的原文' },

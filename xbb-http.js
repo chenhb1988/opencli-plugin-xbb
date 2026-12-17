@@ -2,9 +2,13 @@ import crypto from 'node:crypto';
 import { readActiveConfig } from './xbb-config.js';
 
 const DEFAULT_BASE_URL = 'https://proapi.xbongbong.com';
+export const DEFAULT_CLIENT_SOURCE = 'xbbcli';
 
-// 标记请求来源的自定义 header：所有服务端请求统一带上，值固定为 CLI 标识
-export const CLIENT_SOURCE_HEADER = { 'X-Client-Source': 'xbbcli' };
+// 标记请求来源的自定义 header：激活公司在 config.env 配置了 channel 时用该值，否则回落到 xbbcli
+export function getClientSourceHeader() {
+  const channel = String(readActiveConfig().channel ?? '').trim();
+  return { 'X-Client-Source': channel || DEFAULT_CLIENT_SOURCE };
+}
 
 // 业务命令统一的运行时配置：从 config.env 读取 enable=true 的公司并规范化字段
 export function getRuntimeConfig() {
@@ -25,7 +29,7 @@ export async function requestGateway({ baseUrl, apiPath, payload, token, userId,
   const headers = Object.assign(
     { 'Content-Type': 'application/json;charset=UTF-8', sign },
     userId ? { userId } : {},
-    CLIENT_SOURCE_HEADER,
+    getClientSourceHeader(),
   );
   const apiUrl = `${String(baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '')}${apiPath}`;
 

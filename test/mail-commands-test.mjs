@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_CLIENT_SOURCE } from '../xbb-http.js';
 
 // 验证二级命令 mail send / mail list / mail detail / mail draft add / mail draft edit
 // 能被 bin/xbbcli.js 正确解析，并检查请求体字段、可选参数省略与输出行契约。
@@ -142,7 +143,7 @@ try {
   assert.equal(Object.hasOwn(send.request.payload, 'ccRecipient'), false, 'ccRecipient must be omitted when --cc is not provided');
   assert.equal(Object.hasOwn(send.request.payload, 'attachment'), false, 'attachment must be omitted when --attachment is not provided');
   assert.equal(Object.hasOwn(send.request.payload, 'draftId'), false, 'draftId must be omitted when --draftId is not provided');
-  assert.equal(send.request.headers['x-client-source'], 'xbbcli');
+  assert.equal(send.request.headers['x-client-source'], DEFAULT_CLIENT_SOURCE);
   report('mail send omits optional fields and carries X-Client-Source');
 
   // mail send：draftId 0 必须按数字写入

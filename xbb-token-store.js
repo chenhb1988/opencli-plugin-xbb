@@ -410,6 +410,7 @@ export async function saveCompanyCredentials(kwargs) {
   const corpid = normalizeArg(kwargs.corpid);
   const token = normalizeArg(kwargs.token);
   const userId = normalizeArg(kwargs.userId);
+  const channel = normalizeArg(kwargs.channel);
 
   if (!corpid) {
     return createResult('error', '缺少 --corpid', '', '', '');
@@ -433,19 +434,26 @@ export async function saveCompanyCredentials(kwargs) {
   }
 
   const baseurl = resolveBaseUrl(corpid);
-  const companies = upsertCompany(readCompanies(), { corpid, token: personalToken, baseurl, userId });
+  const entry = { corpid, token: personalToken, baseurl, userId };
+  // 只有显式传入 channel 时才写入/覆盖；未传时保留该公司已有的 channel
+  if (channel) {
+    entry.channel = `xbbcli-${channel}`;
+  }
+  const companies = upsertCompany(readCompanies(), entry);
 
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(companies, null, 2) + '\n', 'utf8');
 
+  const savedFields = channel ? 'corpid、token、baseurl、userId、channel' : 'corpid、token、baseurl、userId';
+
   try {
     const cache = await refreshLocalCaches(corpid, userId);
     const { formlistFile, commandMapFile, departmentUserFile, corpName, userName } = cache;
-    return createResult('ok', '已保存 corpid、token、baseurl、userId，并同步表单模板缓存、命令映射文件与部门/员工缓存', corpid, baseurl, userId, formlistFile, commandMapFile, true, companies.length, departmentUserFile, corpName, userName);
+    return createResult('ok', `已保存 ${savedFields}，并同步表单模板缓存、命令映射文件与部门/员工缓存`, corpid, baseurl, userId, formlistFile, commandMapFile, true, companies.length, departmentUserFile, corpName, userName);
   } catch (error) {
     return createResult(
       'partial',
-      `已保存 corpid、token、baseurl、userId，但同步缓存失败${error.step ? `（步骤 ${error.step}）` : ''}：${error.message}`,
+      `已保存 ${savedFields}，但同步缓存失败${error.step ? `（步骤 ${error.step}）` : ''}：${error.message}`,
       corpid,
       baseurl,
       userId,

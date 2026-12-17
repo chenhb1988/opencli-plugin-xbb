@@ -57,6 +57,7 @@ xbbcli token-set --corpid <CORPID> --token <TOKEN> --userId <USERID>
 - `enable`：是否启用；任何时刻**仅且只有一个**公司的 `enable` 为 `true`
 - `corpName`：公司名称，取部门列表中 `id` 为 `1` 的部门名称（`token-set` 自动写入）
 - `userName`：当前 `userId` 对应的员工姓名，从员工列表中按 `userId` 匹配（`token-set` 自动写入）
+- `channel`：渠道码（可选，`auth-login --channel <渠道码>` 成功后写入，值为 `xbbcli-<渠道码>`）；所有请求的 `X-Client-Source` header 取激活公司的该值，缺省为 `xbbcli`
 
 示例：
 
@@ -90,6 +91,7 @@ xbbcli auth-login                 # 自动探测 Chrome / Edge
 xbbcli auth-login --browser edge  # 指定浏览器（chrome / edge / 可执行文件路径）
 xbbcli auth-login --timeout 600   # 等待登录完成的秒数，默认 300
 xbbcli auth-login --corpid <CORPID>  # 校验登录的企业，不一致时报错
+xbbcli auth-login --channel <渠道码>  # 渠道码：拼接到登录页 auth_channel，登录成功后写入当前公司配置
 xbbcli auth-login --keepOpen      # 登录成功后保留浏览器窗口（默认自动关闭）
 ```
 
@@ -212,7 +214,7 @@ note      config.env 中存在 2 个 enable=true，仅第一条生效，请用 x
 
 认证与权限命令统一归入 `auth` 分组：`xbbcli auth login` / `auth logout` / `auth status` / `auth refresh-cache` / `auth permission`（`xbbcli auth -h` 查看子命令；`xbbcli auth-login` 等旧写法仍可直接使用）。
 
-- `auth-login`：拉起本地浏览器完成交互式登录（账号密码 / 短信 / 扫码均可），自动读取 Web 会话、换取 API token 并复用 `token-set` 落盘；支持 `--browser`、`--timeout`、`--corpid`、`--keepOpen`、`--debug`、`--raw`
+- `auth-login`：拉起本地浏览器完成交互式登录（账号密码 / 短信 / 扫码均可），自动读取 Web 会话、换取 API token 并复用 `token-set` 落盘；支持 `--browser`、`--timeout`、`--corpid`、`--channel`（渠道码：拼接为登录页 `auth_channel` 参数，登录成功后写入当前公司 `channel` 配置；后续请求 `X-Client-Source` 取该值，缺省 `xbbcli`）、`--keepOpen`、`--debug`、`--raw`
 - `auth-status`：以 `key` / `value` 两列回显当前激活配置的 `corpid`、`corpName`、`userName`、`userId`、`baseurl`、`token`（token 默认中间掩码，`--showToken` 出明文），并追加 `验证` 行（调用一次 `user-list --pageSize 1` 实测 token，`有效` / `无效-请重新配置token`）；冲突提醒以 `note` 行追加（多个 `enable=true`；无生效配置时提示下一步命令）；`--debug` 在 stderr 输出配置文件路径、公司数量与验证结果
 - `auth-logout`：删除 `config.env` 中 `enable=true` 的那一条配置，删除前整份备份为 `~/.xbbcli/config.env.bak`；不自动把其他公司提升为启用；既无启用公司时返回 `NO_ACTIVE_CONFIG` 且不改动文件
 - `auth-refresh-cache`：对当前启用公司重新拉取表单缓存、命令映射与部门/员工缓存，并回填 `corpName` / `userName`；失败时返回 `code=CACHE_REFRESH_FAILED`，`message` 注明中断步骤（`formlist` / `command-map` / `department-user` / `profile`），已完成的部分照常输出；支持 `--userId`、`--debug`
